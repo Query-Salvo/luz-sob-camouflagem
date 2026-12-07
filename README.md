@@ -2,7 +2,7 @@
 
 Mapa do mundo do wargame *Luz Sob Camouflagem*, com as províncias de cada facção e seus vassalos.
 
-Abra o `index.html` no navegador (ou o link do GitHub Pages deste repositório). O arquivo é autossuficiente: fronteiras das províncias, biblioteca d3 e dados estão embutidos, e funciona sem internet.
+Abra o `index.html` no navegador (ou o link do GitHub Pages deste repositório). Fronteiras, biblioteca d3 e dados estão embutidos no `index.html`; o mapa de relevo é o arquivo `relevo.jpg`, que precisa ficar na mesma pasta.
 
 ## O que dá para fazer
 
@@ -10,6 +10,12 @@ Abra o `index.html` no navegador (ou o link do GitHub Pages deste repositório).
 - Alternar entre três visualizações: facções e vassalos, só facções soberanas, cores originais.
 - Buscar província ou facção e destacar o território de uma facção pela legenda.
 - Clicar numa província para ver o dono e os números da facção.
+- Camada de relevo e biomas (botão "Relevo"), com rios, lagos e montanhas.
+- Camada de cidades e estradas (botão "Cidades e estradas"): 1.131 assentamentos com população, estradas em três níveis, vaus, pontes e nascentes. Os nomes aparecem conforme o zoom; passar o mouse mostra a população, e clicar abre o território.
+
+## Cidades
+
+A população urbana de cada território é 5% da população documentada nas planilhas, distribuída pela regra rank-size. Os nomes seguem o grupo linguístico de cada facção. Vilarejos são rurais e não entram nos 5%.
 
 ## Dados
 
