@@ -177,6 +177,15 @@ body{padding:24px;box-sizing:border-box}
 @keyframes lsc-barra{from{transform:scaleX(0)}to{transform:scaleX(1)}}
 @media print{.lsc-tabs,.lsc-check,.dash-select{display:none}.lsc-sec{break-before:page}#faccoes{break-before:auto}.lsc-scroll{overflow:visible;max-height:none}}
 
+.lsc-map g.conts path{fill:none;stroke:rgba(12,12,12,.92);stroke-linejoin:round;pointer-events:none}
+.lsc-map g.conts path.on{stroke:#fff}
+.lsc-map svg.foco g.conts path:not(.on){stroke-opacity:0}
+.lsc-map svg.sob.foco path.lsc-prov.tem-dono:not(.on){stroke-opacity:.14}
+.lsc-map svg.sob path.lsc-prov.tem-dono{vector-effect:none;stroke-width:2.4px;stroke-linejoin:round}
+.lsc-map svg.sob path.lsc-prov.tem-dono:hover{stroke-width:2.4px;filter:brightness(1.15)}
+.lsc-map svg.sob.foco path.lsc-prov.tem-dono.on{stroke-width:2.4px}
+.lsc-map svg.sob path.lsc-prov.tem-dono.sel{animation:none;stroke-width:2.4px}
+
 </style>
 </head>
 <body>
@@ -436,7 +445,7 @@ dash.calc('faccao_mapa', {
   L.seleciona = seleciona;
   L.limpaSel = () => { L.sel = null; dash.draw('ficha'); dash.draw('mapa'); };
 
-  L.focaFaccao = (fid, fixar) => {
+  L.focaFaccao = (fid, fixar, semZoom) => {
     L.foco = fid ? (fixar ? fid : (L.foco === fid ? null : fid)) : null;
     const chip = document.getElementById('mapa-foco');
     if (chip) chip.hidden = !L.foco;
@@ -444,7 +453,7 @@ dash.calc('faccao_mapa', {
     dash.draw('m-legenda');
     if (L.foco) {
       dash.draw('m-foco');
-      requestAnimationFrame(() => { if (L.mapaZoom) L.mapaZoom.faccao(); });
+      if (!semZoom) requestAnimationFrame(() => { if (L.mapaZoom) L.mapaZoom.faccao(); });
     }
   };
 
@@ -570,7 +579,9 @@ dash.calc('faccao_mapa', {
       const img = g.append('image').attr('class', 'base').attr('href', L.MAPA_IMG).attr('width', 2000).attr('height', 1696).attr('preserveAspectRatio', 'none');
       img.on('load', () => img.classed('ok', true));
       setTimeout(() => img.classed('ok', true), 3000);
+      const go = g.append('g').attr('class', 'conts');
       const gp = g.append('g').attr('class', 'provs');
+      L.ajustaContorno = () => { const s0 = (el.clientWidth || 1000) / 2000, k = L.zoomK || 1; go.attr('stroke-width', 2.4 + 4.4 / (k * s0)); };
       const gl = g.append('g').attr('class', 'flabs');
       const tip = d3.select(el).append('div').attr('class', 'lsc-tip').style('display', 'none');
       const mini = d3.select(el).append('div').attr('class', 'lsc-mini').attr('aria-hidden', 'true');
@@ -587,6 +598,7 @@ dash.calc('faccao_mapa', {
           const t = ev.transform;
           L.zoomK = t.k;
           g.attr('transform', t);
+          if (L.ajustaContorno) L.ajustaContorno();
           gl.selectAll('text').attr('transform', (d) => `translate(${d.x},${d.y}) scale(${1 / t.k})`);
           vista.attr('x', -t.x / t.k).attr('y', -t.y / t.k).attr('width', 2000 / t.k).attr('height', 1696 / t.k);
           mini.classed('on', t.k > 1.05);
@@ -631,7 +643,7 @@ dash.calc('faccao_mapa', {
         else if (ev.key === '0') { L.mapaZoom.tudo(); ev.preventDefault(); }
         else if (ev.key === 'Escape') { if (L.sel) L.limpaSel(); else if (L.foco) L.focaFaccao(null); }
       });
-      return {svg, gp, gl, tip};
+      return {svg, go, gp, gl, tip};
     },
 
     update(el, m) {
@@ -651,8 +663,17 @@ dash.calc('faccao_mapa', {
         return r.suserano || null;
       };
       const ehVassalo = (d) => { const r = porId[d.id]; return !!(r && r.vassalo_de && !r.nucleo); };
+      const sob = camada === 'soberanas';
+      m.svg.classed('sob', sob);
+      m.go.selectAll('path').data(sob ? pv.data.filter((d) => dono(d)) : [], (d) => d.id).join('path')
+        .attr('d', (d) => d.d)
+        .classed('on', (d) => !!L.foco && dono(d) === L.foco);
+      m.go.selectAll('path.on').raise();
+      if (L.ajustaContorno) L.ajustaContorno();
       const paths = m.gp.selectAll('path').data(pv.data, (d) => d.id).join('path')
         .attr('class', 'lsc-prov').attr('d', (d) => d.d)
+        .classed('tem-dono', (d) => !!dono(d))
+        .style('stroke', (d) => (sob && dono(d) ? (L.cores[dono(d)] || '#888') : null))
         .classed('sel', (d) => d.id === L.sel)
         .classed('on', (d) => !!L.foco && dono(d) === L.foco)
         .style('fill', (d) => {
@@ -663,7 +684,7 @@ dash.calc('faccao_mapa', {
         .style('fill-opacity', (d) => {
           if (camada === 'original') return 1;
           if (!dono(d)) return 0.55;
-          return camada === 'vassalos' && ehVassalo(d) ? 0.5 : 0.88;
+          return camada === 'vassalos' && ehVassalo(d) ? 0.5 : (sob ? 1 : 0.88);
         });
       m.svg.classed('foco', !!L.foco && camada !== 'original');
       paths.filter('.on').raise();
@@ -692,7 +713,7 @@ dash.calc('faccao_mapa', {
           m.tip.style('display', null).style('left', Math.max(4, left) + 'px').style('top', Math.max(4, my + 16) + 'px');
         })
         .on('pointerleave', () => m.tip.style('display', 'none'))
-        .on('click', (ev, d) => { ev.stopPropagation(); m.tip.style('display', 'none'); if (L.foco && dono(d) !== L.foco) L.focaFaccao(null); seleciona(d.id, false); });
+        .on('click', (ev, d) => { ev.stopPropagation(); m.tip.style('display', 'none'); if (sob && dono(d)) { if (L.foco !== dono(d)) L.focaFaccao(dono(d), true, true); } else if (L.foco && dono(d) !== L.foco) L.focaFaccao(null); seleciona(d.id, false); });
 
       // nomes das facções
       let rotulos = [];
