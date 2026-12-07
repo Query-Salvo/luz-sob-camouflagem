@@ -594,7 +594,7 @@ dash.calc('faccao_mapa', {
         });
       svg.call(zoom).on('dblclick.zoom', null);
       svg.on('dblclick', (ev) => svg.transition().duration(dur(350)).call(zoom.scaleBy, 2, d3.pointer(ev, svg.node())));
-      svg.on('click', (ev) => { if (ev.target === svg.node() || ev.target === img.node()) L.limpaSel(); });
+      svg.on('click', (ev) => { if (ev.target === svg.node() || ev.target === img.node()) { L.limpaSel(); if (L.foco) L.focaFaccao(null); } });
       mini.on('click', (ev) => {
         const [x, y] = d3.pointer(ev, msvg.node());
         svg.transition().duration(dur(450)).call(zoom.translateTo, x, y);
@@ -692,7 +692,7 @@ dash.calc('faccao_mapa', {
           m.tip.style('display', null).style('left', Math.max(4, left) + 'px').style('top', Math.max(4, my + 16) + 'px');
         })
         .on('pointerleave', () => m.tip.style('display', 'none'))
-        .on('click', (ev, d) => { ev.stopPropagation(); m.tip.style('display', 'none'); seleciona(d.id, false); });
+        .on('click', (ev, d) => { ev.stopPropagation(); m.tip.style('display', 'none'); if (L.foco && dono(d) !== L.foco) L.focaFaccao(null); seleciona(d.id, false); });
 
       // nomes das facções
       let rotulos = [];
