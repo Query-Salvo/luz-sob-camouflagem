@@ -2,7 +2,7 @@
 
 Mapa do mundo do wargame *Luz Sob Camouflagem*, com as províncias de cada facção e seus vassalos.
 
-Abra o `index.html` no navegador (ou o link do GitHub Pages deste repositório). O arquivo é autossuficiente: imagem, fronteiras, biblioteca d3 e dados estão embutidos, e funciona sem internet.
+Abra o `index.html` no navegador (ou o link do GitHub Pages deste repositório). O arquivo é autossuficiente: fronteiras das províncias, biblioteca d3 e dados estão embutidos, e funciona sem internet.
 
 ## O que dá para fazer
 
