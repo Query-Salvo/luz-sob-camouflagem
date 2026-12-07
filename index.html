@@ -177,18 +177,14 @@ body{padding:24px;box-sizing:border-box}
 @keyframes lsc-barra{from{transform:scaleX(0)}to{transform:scaleX(1)}}
 @media print{.lsc-tabs,.lsc-check,.dash-select{display:none}.lsc-sec{break-before:page}#faccoes{break-before:auto}.lsc-scroll{overflow:visible;max-height:none}}
 
-.lsc-map g.conts path{fill:none;stroke:rgba(12,12,12,.92);stroke-linejoin:round;pointer-events:none}
-.lsc-map g.conts path.on{stroke:#fff}
-.lsc-map svg.foco g.conts path:not(.on){stroke-opacity:0}
-.lsc-map svg.sob.foco path.lsc-prov.tem-dono:not(.on){stroke-opacity:.14}
-.lsc-map svg.sob path.lsc-prov.tem-dono{vector-effect:none;stroke-width:2.4px;stroke-linejoin:round}
-.lsc-map svg.sob path.lsc-prov.tem-dono:hover{stroke-width:2.4px;filter:brightness(1.15)}
-.lsc-map svg.sob.foco path.lsc-prov.tem-dono.on{stroke-width:2.4px}
-.lsc-map svg.sob path.lsc-prov.tem-dono.sel{animation:none;stroke-width:2.4px}
-.lsc-map svg.sob path.lsc-prov.tem-dono:hover{filter:none}
-.lsc-map svg.sob path.lsc-prov.tem-dono.hov,.lsc-map svg.sob path.lsc-prov.tem-dono.hov:hover{filter:brightness(1.15)}
-.lsc-map g.conts path.hov{stroke:#fff}
-.lsc-map svg.foco g.conts path.hov{stroke-opacity:1}
+.lsc-map g.conts{pointer-events:none}
+.lsc-map g.conts path.c{fill:none;stroke:rgba(12,12,12,.92);stroke-linejoin:round}
+.lsc-map g.conts path.f{stroke-width:2.4px;stroke-linejoin:round}
+.lsc-map g.conts g.fac.hov path.c,.lsc-map g.conts g.fac.on path.c{stroke:#fff}
+.lsc-map g.conts g.fac.hov path.f{filter:brightness(1.15)}
+.lsc-map g.conts g.fac{transition:opacity .3s}
+.lsc-map svg.foco g.conts g.fac:not(.on):not(.hov){opacity:.3}
+.lsc-map svg.sob path.lsc-prov.tem-dono{fill-opacity:0 !important;stroke:none !important;filter:none !important;animation:none}
 
 </style>
 </head>
@@ -669,15 +665,20 @@ dash.calc('faccao_mapa', {
       const ehVassalo = (d) => { const r = porId[d.id]; return !!(r && r.vassalo_de && !r.nucleo); };
       const sob = camada === 'soberanas';
       m.svg.classed('sob', sob);
-      m.go.selectAll('path').data(sob ? pv.data.filter((d) => dono(d)) : [], (d) => d.id).join('path')
-        .attr('d', (d) => d.d)
-        .classed('on', (d) => !!L.foco && dono(d) === L.foco);
-      m.go.selectAll('path.on').raise();
+      const facs = sob ? Array.from(d3.group(pv.data.filter((d) => dono(d)), (d) => dono(d)), ([f, ps]) => ({f, ps})) : [];
+      const gf = m.go.selectAll('g.fac').data(facs, (d) => d.f).join('g').attr('class', 'fac')
+        .classed('on', (d) => L.foco === d.f);
+      gf.each(function (d) {
+        const g = d3.select(this), cor = L.cores[d.f] || '#888';
+        g.selectAll('path.c').data(d.ps, (x) => x.id).join('path').attr('class', 'c').attr('d', (x) => x.d);
+        g.selectAll('path.f').data(d.ps, (x) => x.id).join('path').attr('class', 'f').attr('d', (x) => x.d).style('fill', cor).style('stroke', cor);
+      });
+      gf.filter('.on').raise();
       if (L.ajustaContorno) L.ajustaContorno();
       const paths = m.gp.selectAll('path').data(pv.data, (d) => d.id).join('path')
         .attr('class', 'lsc-prov').attr('d', (d) => d.d)
         .classed('tem-dono', (d) => !!dono(d))
-        .style('stroke', (d) => (sob && dono(d) ? (L.cores[dono(d)] || '#888') : null))
+        .style('stroke', null)
         .classed('sel', (d) => d.id === L.sel)
         .classed('on', (d) => !!L.foco && dono(d) === L.foco)
         .style('fill', (d) => {
@@ -688,7 +689,7 @@ dash.calc('faccao_mapa', {
         .style('fill-opacity', (d) => {
           if (camada === 'original') return 1;
           if (!dono(d)) return 0.55;
-          return camada === 'vassalos' && ehVassalo(d) ? 0.5 : (sob ? 1 : 0.88);
+          return camada === 'vassalos' && ehVassalo(d) ? 0.5 : (sob ? 0 : 0.88);
         });
       m.svg.classed('foco', !!L.foco && camada !== 'original');
       paths.filter('.on').raise();
@@ -702,7 +703,7 @@ dash.calc('faccao_mapa', {
       };
       paths
         .on('pointerenter', function (ev, d) {
-          if (sob) { const f = dono(d); m.go.selectAll('path').classed('hov', (x) => !!f && dono(x) === f); paths.classed('hov', (x) => !!f && dono(x) === f); m.go.selectAll('path.hov').raise(); return; }
+          if (sob) { const f = dono(d); m.go.selectAll('g.fac').classed('hov', (x) => !!f && x.f === f); m.go.selectAll('g.fac.hov').raise(); return; }
           if (!this.classList.contains('sel')) d3.select(this).raise(); m.gp.selectAll('path.sel').raise();
         })
         .on('pointermove', (ev, d) => {
@@ -720,8 +721,8 @@ dash.calc('faccao_mapa', {
           const left = mx + 16 + tw > w ? mx - tw - 12 : mx + 16;
           m.tip.style('display', null).style('left', Math.max(4, left) + 'px').style('top', Math.max(4, my + 16) + 'px');
         })
-        .on('pointerleave', () => { m.tip.style('display', 'none'); if (sob) { m.go.selectAll('path.hov').classed('hov', false); paths.classed('hov', false); m.go.selectAll('path.on').raise(); } })
-        .on('click', (ev, d) => { ev.stopPropagation(); m.tip.style('display', 'none'); if (sob && dono(d)) { if (L.foco !== dono(d)) L.focaFaccao(dono(d), true, true); } else if (L.foco && dono(d) !== L.foco) L.focaFaccao(null); seleciona(d.id, false); });
+        .on('pointerleave', () => { m.tip.style('display', 'none'); if (sob) { m.go.selectAll('g.fac.hov').classed('hov', false); m.go.selectAll('g.fac.on').raise(); } })
+        .on('click', (ev, d) => { ev.stopPropagation(); m.tip.style('display', 'none'); if (sob && dono(d)) { const f = dono(d); if (L.foco !== f) L.focaFaccao(f, true, true); const nuc = pv.data.find((x) => porId[x.id] && porId[x.id].nucleo === f); seleciona(nuc ? nuc.id : d.id, false); return; } if (L.foco && dono(d) !== L.foco) L.focaFaccao(null); seleciona(d.id, false); });
 
       // nomes das facções
       let rotulos = [];
