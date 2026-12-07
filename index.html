@@ -185,6 +185,10 @@ body{padding:24px;box-sizing:border-box}
 .lsc-map svg.sob path.lsc-prov.tem-dono:hover{stroke-width:2.4px;filter:brightness(1.15)}
 .lsc-map svg.sob.foco path.lsc-prov.tem-dono.on{stroke-width:2.4px}
 .lsc-map svg.sob path.lsc-prov.tem-dono.sel{animation:none;stroke-width:2.4px}
+.lsc-map svg.sob path.lsc-prov.tem-dono:hover{filter:none}
+.lsc-map svg.sob path.lsc-prov.tem-dono.hov,.lsc-map svg.sob path.lsc-prov.tem-dono.hov:hover{filter:brightness(1.15)}
+.lsc-map g.conts path.hov{stroke:#fff}
+.lsc-map svg.foco g.conts path.hov{stroke-opacity:1}
 
 </style>
 </head>
@@ -697,22 +701,26 @@ dash.calc('faccao_mapa', {
         return 'Sem dono nas planilhas';
       };
       paths
-        .on('pointerenter', function () { if (!this.classList.contains('sel')) d3.select(this).raise(); m.gp.selectAll('path.sel').raise(); })
+        .on('pointerenter', function (ev, d) {
+          if (sob) { const f = dono(d); m.go.selectAll('path').classed('hov', (x) => !!f && dono(x) === f); paths.classed('hov', (x) => !!f && dono(x) === f); m.go.selectAll('path.hov').raise(); return; }
+          if (!this.classList.contains('sel')) d3.select(this).raise(); m.gp.selectAll('path.sel').raise();
+        })
         .on('pointermove', (ev, d) => {
           const [mx, my] = d3.pointer(ev, el);
           const r = porId[d.id];
-          const f = r ? (r.nucleo || r.suserano) : null;
+          const sobT = sob && r && r.suserano ? r.suserano : null;
+          const f = sobT || (r ? (r.nucleo || r.suserano) : null);
           m.tip.text('');
           const t = m.tip.append('div').attr('class', 'tt');
           t.append('span').attr('class', 'dot').style('background', f ? L.cores[f] : 'rgb(80,80,80)');
-          t.append('b').text(d.nome || 'Província sem nome');
-          m.tip.append('div').text(statusDe(r));
+          t.append('b').text(sobT ? nomeFaccao(sobT) : (d.nome || 'Província sem nome'));
+          m.tip.append('div').text(sobT ? 'Facção soberana' : statusDe(r));
           m.tip.append('div').attr('class', 'hint').text(d.id === L.sel ? 'Selecionada' : 'Clique para ver os detalhes');
           const w = el.clientWidth, tw = m.tip.node().offsetWidth || 200;
           const left = mx + 16 + tw > w ? mx - tw - 12 : mx + 16;
           m.tip.style('display', null).style('left', Math.max(4, left) + 'px').style('top', Math.max(4, my + 16) + 'px');
         })
-        .on('pointerleave', () => m.tip.style('display', 'none'))
+        .on('pointerleave', () => { m.tip.style('display', 'none'); if (sob) { m.go.selectAll('path.hov').classed('hov', false); paths.classed('hov', false); m.go.selectAll('path.on').raise(); } })
         .on('click', (ev, d) => { ev.stopPropagation(); m.tip.style('display', 'none'); if (sob && dono(d)) { if (L.foco !== dono(d)) L.focaFaccao(dono(d), true, true); } else if (L.foco && dono(d) !== L.foco) L.focaFaccao(null); seleciona(d.id, false); });
 
       // nomes das facções
@@ -754,11 +762,12 @@ dash.calc('faccao_mapa', {
     const p = pv ? pv.find((x) => x.id === L.sel) : null;
     if (!p) { el.append(h('p', 'lsc-note', '—')); return; }
     const r = dom.status === 'ok' && Array.isArray(dom.data) ? dom.data.find((x) => x.id === L.sel) : null;
-    const fid = r ? (r.nucleo || r.suserano) : null;
+    const sobF = L.camada === 'soberanas' && r && r.suserano ? r.suserano : null;
+    const fid = sobF || (r ? (r.nucleo || r.suserano) : null);
     if (fid) el.style.setProperty('--ficha-cor', L.cores[fid] || 'var(--color-border-line)');
 
     const topo = h('div', 'lsc-ficha-top');
-    topo.append(h('h3', 'lsc-ficha-t', p.nome || 'Província sem nome'));
+    topo.append(h('h3', 'lsc-ficha-t', sobF ? nomeFaccao(sobF) : (p.nome || 'Província sem nome')));
     const x = h('button', 'lsc-x', '×');
     x.type = 'button';
     x.setAttribute('aria-label', 'Fechar ficha');
@@ -766,6 +775,8 @@ dash.calc('faccao_mapa', {
     topo.append(x);
     el.append(topo);
 
+    const marca = (e, fonte, campo, id) => { e.dataset.source = fonte; e.dataset.field = campo; e.dataset.where = 'id=' + encodeURIComponent(id); return e; };
+    if (!sobF) {
     const selos = h('div', 'lsc-badges');
     if (!r) selos.append(h('span', 'lsc-badge', dom.status === 'error' ? 'Donos não carregaram' : 'Carregando…'));
     else {
@@ -785,7 +796,6 @@ dash.calc('faccao_mapa', {
     acoes.append(cz);
     el.append(acoes);
 
-    const marca = (e, fonte, campo, id) => { e.dataset.source = fonte; e.dataset.field = campo; e.dataset.where = 'id=' + encodeURIComponent(id); return e; };
 
     if (r && r.vassalo_de) {
       const dl = h('dl');
@@ -795,13 +805,14 @@ dash.calc('faccao_mapa', {
       el.append(dl);
     }
 
+    }
     if (!fid) return;
     const bloco = h('div', 'lsc-fac');
     const cab = h('div', 'lsc-fac-t');
     const sw = h('span', 'lsc-sw');
     sw.style.background = L.cores[fid] || '#888';
     cab.append(sw, h('span', null, nomeFaccao(fid)));
-    bloco.append(cab);
+    if (!sobF) bloco.append(cab);
     const ac = h('div', 'lsc-acoes');
     const dest = h('button', 'lsc-link', L.foco === fid ? 'Tirar destaque' : 'Destacar território');
     dest.type = 'button';
@@ -851,11 +862,14 @@ dash.calc('faccao_mapa', {
     }
     bloco.append(dl);
 
-    const terr = (dom.status === 'ok' && Array.isArray(dom.data) ? dom.data : []).filter((d) => d.nucleo === fid || (d.suserano === fid && !d.nucleo));
+    const terr = (dom.status === 'ok' && Array.isArray(dom.data) ? dom.data : []).filter((d) => (sobF ? d.suserano === fid : (d.nucleo === fid || (d.suserano === fid && !d.nucleo))));
     if (terr.length) {
       const tt = h('p', 'lsc-terr');
       tt.append(document.createTextNode('Territórios no mapa: '));
-      if (rk) {
+      if (sobF) {
+        const nN = terr.filter((d) => d.nucleo === fid).length;
+        tt.append(h('b', null, String(nN)), document.createTextNode(nN === 1 ? ' núcleo, ' : ' núcleos, '), h('b', null, String(terr.length - nN)), document.createTextNode(' vassalos'));
+      } else if (rk) {
         tt.append(marca(h('b', null, String(rk.nucleos)), 'faccao_mapa', 'nucleos', fid), document.createTextNode(' núcleo, '), marca(h('b', null, String(rk.vassalas)), 'faccao_mapa', 'vassalas', fid), document.createTextNode(' vassalos'));
       }
       bloco.append(tt);
