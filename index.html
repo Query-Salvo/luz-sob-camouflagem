@@ -181,7 +181,7 @@ body{padding:24px;box-sizing:border-box}
 .lsc-map g.conts path.c{fill:none;stroke:rgba(12,12,12,.92);stroke-linejoin:round}
 .lsc-map g.conts path.f{stroke-width:2.4px;stroke-linejoin:round}
 .lsc-map g.conts g.fac.hov path.c,.lsc-map g.conts g.fac.on path.c{stroke:#fff}
-.lsc-map g.conts g.fac.hov path.f{filter:brightness(1.15)}
+.lsc-map g.conts g.fac.hov{filter:brightness(1.12)}
 .lsc-map g.conts g.fac{transition:opacity .3s}
 .lsc-map svg.foco g.conts g.fac:not(.on):not(.hov){opacity:.3}
 .lsc-map svg.sob path.lsc-prov.tem-dono{fill-opacity:0 !important;stroke:none !important;filter:none !important;animation:none}
@@ -190,6 +190,22 @@ body{padding:24px;box-sizing:border-box}
 .lsc-map text.pnome.dim{opacity:.3}
 .lsc-map text.flab{letter-spacing:.08em}
 .lsc-map text.flab.grande{opacity:.12}
+
+.lsc-map g.dest path{fill:none;pointer-events:none;vector-effect:non-scaling-stroke;stroke-linejoin:round}
+.lsc-map g.dest path.hov-l{stroke:#fff;stroke-width:2px;fill:rgba(255,255,255,.14)}
+.lsc-map g.dest path.sel-f{stroke:rgba(0,0,0,.75);stroke-width:5.5px}
+.lsc-map g.dest path.sel-l{stroke:#fff;stroke-width:2.6px}
+.lsc-map path.lsc-prov:hover{stroke:rgba(0,0,0,.45);stroke-width:.7px;filter:none}
+.lsc-map path.lsc-prov.sel{stroke:rgba(0,0,0,.45);stroke-width:.7px;animation:none}
+.lsc-map svg.foco path.lsc-prov.on{stroke:rgba(255,255,255,.55);stroke-width:.8px}
+.lsc-map svg.movendo path.lsc-prov,.lsc-map svg.movendo text{transition:none}
+.lsc-map svg.movendo{cursor:grabbing}
+.lsc-map path.lsc-prov{cursor:pointer}
+@media (max-width:899px){
+ .lsc-ficha{position:fixed;left:8px;right:8px;bottom:8px;top:auto;max-height:46vh;min-height:0;overflow:auto;z-index:30;box-shadow:0 -6px 24px rgba(0,0,0,.28)}
+ .lsc-ficha.vazia{display:none}
+ body{padding:12px}
+}
 
 </style>
 </head>
@@ -228,7 +244,7 @@ body{padding:24px;box-sizing:border-box}
           <button class='lsc-zbtn' type='button' id='lsc-tela' aria-label='Tela cheia' aria-pressed='false' title='Tela cheia'>⛶</button>
         </div>
         <div class='lsc-foco' id='mapa-foco' hidden><span class='lsc-foco-l'>Destacando</span> <b data-draw='m-foco'>—</b> <button class='lsc-x' type='button' id='lsc-foco-x' aria-label='Tirar destaque'>×</button></div>
-        <div class='lsc-dica' id='mapa-dica'>Arraste para mover · clique no mapa e use a roda para zoom · duplo clique aproxima · Esc limpa</div>
+        <div class='lsc-dica' id='mapa-dica'>Arraste para mover · roda do mouse dá zoom · setas movem · Esc limpa</div>
       </div>
       <aside class='lsc-card lsc-ficha' id='ficha' aria-live='polite' data-draw='ficha' data-source='dominio faccoes provincias faccao_mapa'></aside>
     </div>
@@ -440,14 +456,11 @@ dash.calc('faccao_mapa', {
     L.sel = id;
     if (focar && L.mapaZoom) L.mapaZoom.provincia(id);
     dash.draw('ficha');
-    dash.draw('mapa');
-    if (estreito()) {
-      const f = document.getElementById('ficha');
-      if (f) f.scrollIntoView({behavior: L.mov ? 'smooth' : 'auto', block: 'nearest'});
-    }
+    if (L.desenhaSel) L.desenhaSel(); else dash.draw('mapa');
+    if (L.salvaUrl) L.salvaUrl();
   };
   L.seleciona = seleciona;
-  L.limpaSel = () => { L.sel = null; dash.draw('ficha'); dash.draw('mapa'); };
+  L.limpaSel = () => { L.sel = null; dash.draw('ficha'); if (L.desenhaSel) L.desenhaSel(); else dash.draw('mapa'); if (L.salvaUrl) L.salvaUrl(); };
 
   L.focaFaccao = (fid, fixar, semZoom) => {
     L.foco = fid ? (fixar ? fid : (L.foco === fid ? null : fid)) : null;
@@ -455,6 +468,7 @@ dash.calc('faccao_mapa', {
     if (chip) chip.hidden = !L.foco;
     dash.draw('mapa');
     dash.draw('m-legenda');
+    if (L.salvaUrl) L.salvaUrl();
     if (L.foco) {
       dash.draw('m-foco');
       if (!semZoom) requestAnimationFrame(() => { if (L.mapaZoom) L.mapaZoom.faccao(); });
@@ -470,6 +484,35 @@ dash.calc('faccao_mapa', {
     }
     dash.draw('mapa');
     dash.draw('m-legenda');
+    dash.draw('ficha');
+    if (L.salvaUrl) L.salvaUrl();
+  };
+  L.trocaCamada = (c) => trocaCamada(c);
+
+  // ---------- estado na URL (#modo=...&faccao=...&prov=...&z=k,x,y) ----------
+  L.salvaUrl = () => {
+    if (L.restaurando) return;
+    const p = new URLSearchParams();
+    if (L.camada && L.camada !== 'vassalos') p.set('modo', L.camada);
+    if (L.foco) p.set('faccao', L.foco);
+    if (L.sel) p.set('prov', L.sel);
+    if (L.mapaZoom && L.mapaZoom.estado) { const e = L.mapaZoom.estado(); if (e.k > 1.01) p.set('z', [e.k.toFixed(2), Math.round(e.x), Math.round(e.y)].join(',')); }
+    const q = p.toString();
+    try { history.replaceState(null, '', q ? '#' + q : location.pathname + location.search); } catch (e) { /* arquivo local sem histórico */ }
+  };
+  L.restauraUrl = () => {
+    const p = new URLSearchParams((location.hash || '').slice(1));
+    L.restaurando = true;
+    try {
+      const modo = p.get('modo');
+      if (modo && ['vassalos', 'soberanas', 'original'].includes(modo)) trocaCamada(modo);
+      const f = p.get('faccao');
+      if (f && L.nomes[f]) L.focaFaccao(f, true, true);
+      const pr = p.get('prov');
+      if (pr && L.provPorId && L.provPorId[pr]) seleciona(pr, false);
+      const z = (p.get('z') || '').split(',').map(Number);
+      if (z.length === 3 && z.every(Number.isFinite) && L.mapaZoom) L.mapaZoom.para(z[0], z[1], z[2]);
+    } finally { L.restaurando = false; }
   };
 
   // ---------- busca ----------
@@ -584,14 +627,37 @@ dash.calc('faccao_mapa', {
       const go = g.append('g').attr('class', 'conts');
       const gp = g.append('g').attr('class', 'provs');
       L.ajustaContorno = () => { const s0 = (el.clientWidth || 1000) / 2000, k = L.zoomK || 1; go.attr('stroke-width', 2.4 + 4.4 / (k * s0)); };
+      const gd = g.append('g').attr('class', 'dest');
+      const selF = gd.append('path').attr('class', 'sel-f');
+      const selL = gd.append('path').attr('class', 'sel-l');
+      const hovL = gd.append('path').attr('class', 'hov-l');
+      L.desenhaSel = () => {
+        const p = L.sel && !L.selFaccao && L.provPorId ? L.provPorId[L.sel] : null;
+        selF.attr('d', p ? p.d : null); selL.attr('d', p ? p.d : null);
+      };
+      L.desenhaHov = (d) => { hovL.attr('d', d ? d.d : null); };
       const gn = g.append('g').attr('class', 'pnomes');
       const gl = g.append('g').attr('class', 'flabs');
+      let pedido = 0;
       L.ajustaRotulos = () => {
-        const s0 = (el.clientWidth || 1000) / 2000, k = L.zoomK || 1;
-        const fl = gl.selectAll('text').classed('grande', (d) => d.fs * k * s0 > 44);
-        const cobre = new Set();
-        fl.each((d) => { if (d.fs * k * s0 <= 44) cobre.add(d.pid); });
-        gn.selectAll('text').style('display', (d) => (d.fs * k * s0 >= 7 && !cobre.has(d.id) ? null : 'none'));
+        if (pedido) return;
+        pedido = requestAnimationFrame(() => {
+          pedido = 0;
+          const s0 = (el.clientWidth || 1000) / 2000, k = L.zoomK || 1;
+          const fl = gl.selectAll('text').classed('grande', (d) => d.fs * k * s0 > 44);
+          const caixas = [];
+          fl.each((d) => {
+            if (d.fs * k * s0 > 44) return;
+            const w = 0.7 * d.fs * d.nome.length, hgt = d.fs * 1.1;
+            caixas.push([d.x - w / 2, d.y - hgt / 2, d.x + w / 2, d.y + hgt / 2]);
+          });
+          gn.selectAll('text').style('display', (d) => {
+            if (d.fs * k * s0 < 7) return 'none';
+            const x = d.lx ?? d.cx, y = d.ly ?? d.cy, w = 0.36 * d.fs * d.nome.length, hgt = d.fs * 0.6;
+            for (const c of caixas) if (x + w > c[0] && x - w < c[2] && y + hgt > c[1] && y - hgt < c[3]) return 'none';
+            return null;
+          });
+        });
       };
       const tip = d3.select(el).append('div').attr('class', 'lsc-tip').style('display', 'none');
       const mini = d3.select(el).append('div').attr('class', 'lsc-mini').attr('aria-hidden', 'true');
@@ -603,7 +669,10 @@ dash.calc('faccao_mapa', {
       const zoom = d3.zoom()
         .scaleExtent([1, 20])
         .translateExtent([[0, 0], [2000, 1696]])
-        .filter((ev) => (ev.type === 'wheel' ? (L.mapaAtivo || ev.ctrlKey || ev.metaKey) : (!ev.ctrlKey && !ev.button)))
+        .clickDistance(6)
+        .filter((ev) => (ev.type === 'wheel' ? true : (!ev.ctrlKey && !ev.button)))
+        .on('start', () => svg.classed('movendo', true))
+        .on('end', () => { svg.classed('movendo', false); if (L.salvaUrl) L.salvaUrl(); })
         .on('zoom', (ev) => {
           const t = ev.transform;
           L.zoomK = t.k;
@@ -645,15 +714,24 @@ dash.calc('faccao_mapa', {
         faccao: () => enquadra(caixa(gp.selectAll('path.on').nodes()), 5)
       };
 
-      el.addEventListener('pointerdown', () => { L.mapaAtivo = true; el.classList.add('ativo'); });
-      document.addEventListener('pointerdown', (ev) => { if (!el.contains(ev.target)) { L.mapaAtivo = false; el.classList.remove('ativo'); } });
-      el.addEventListener('keydown', (ev) => {
+      L.mapaZoom.mover = (dx, dy) => svg.transition().duration(dur(200)).call(zoom.translateBy, dx / (L.zoomK || 1), dy / (L.zoomK || 1));
+      L.mapaZoom.para = (k, x, y) => svg.call(zoom.transform, d3.zoomIdentity.translate(1000, 848).scale(k).translate(-x, -y));
+      L.mapaZoom.estado = () => { const t = d3.zoomTransform(svg.node()); return {k: t.k, x: (1000 - t.x) / t.k, y: (848 - t.y) / t.k}; };
+      document.addEventListener('keydown', (ev) => {
+        const alvo = ev.target;
+        if (alvo && (alvo.tagName === 'INPUT' || alvo.tagName === 'TEXTAREA' || alvo.isContentEditable)) return;
+        if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
+        const passo = 120;
         if (ev.key === '+' || ev.key === '=') { L.mapaZoom.mais(); ev.preventDefault(); }
         else if (ev.key === '-' || ev.key === '_') { L.mapaZoom.menos(); ev.preventDefault(); }
         else if (ev.key === '0') { L.mapaZoom.tudo(); ev.preventDefault(); }
-        else if (ev.key === 'Escape') { if (L.sel) L.limpaSel(); else if (L.foco) L.focaFaccao(null); }
+        else if (ev.key === 'ArrowLeft') { L.mapaZoom.mover(passo, 0); ev.preventDefault(); }
+        else if (ev.key === 'ArrowRight') { L.mapaZoom.mover(-passo, 0); ev.preventDefault(); }
+        else if (ev.key === 'ArrowUp') { L.mapaZoom.mover(0, passo); ev.preventDefault(); }
+        else if (ev.key === 'ArrowDown') { L.mapaZoom.mover(0, -passo); ev.preventDefault(); }
+        else if (ev.key === 'Escape') { if (L.sel) L.limpaSel(); if (L.foco) L.focaFaccao(null); }
       });
-      return {svg, go, gp, gn, gl, tip, mg};
+      return {svg, go, gp, gn, gl, tip, mg, zoom};
     },
 
     update(el, m) {
@@ -666,7 +744,10 @@ dash.calc('faccao_mapa', {
       }
       const porId = {};
       if (dom.status === 'ok' && Array.isArray(dom.data)) for (const r of dom.data) porId[r.id] = r;
+      L.provPorId = {};
+      for (const p of pv.data) L.provPorId[p.id] = p;
       const camada = L.camada;
+      L.selFaccao = camada === 'soberanas';
       const dono = (d) => {
         const r = porId[d.id];
         if (!r) return null;
@@ -702,8 +783,7 @@ dash.calc('faccao_mapa', {
         .style('fill-opacity', (d) => (sob && dono(d) ? 0 : 1));
       m.mg.selectAll('path').data(pv.data, (d) => d.id).join('path').attr('d', (d) => d.d).style('fill', corDe);
       m.svg.classed('foco', !!L.foco && camada !== 'original');
-      paths.filter('.on').raise();
-      paths.filter('.sel').raise();
+      L.desenhaSel();
 
       const statusDe = (r) => {
         if (!r) return dom.status === 'ok' ? 'Sem dono nas planilhas' : 'Carregando dono…';
@@ -712,12 +792,19 @@ dash.calc('faccao_mapa', {
         return 'Sem dono nas planilhas';
       };
       paths
-        .on('pointerenter', function (ev, d) {
-          if (sob) { const f = dono(d); m.go.selectAll('g.fac').classed('hov', (x) => !!f && x.f === f); m.go.selectAll('g.fac.hov').raise(); return; }
-          if (!this.classList.contains('sel')) d3.select(this).raise(); m.gp.selectAll('path.sel').raise();
+        .on('pointerenter', (ev, d) => {
+          if (sob) { const f = dono(d); m.go.selectAll('g.fac').classed('hov', (x) => !!f && x.f === f); if (f) m.go.selectAll('g.fac.hov').raise(); L.desenhaHov(f ? null : d); return; }
+          L.desenhaHov(d);
         })
         .on('pointermove', (ev, d) => {
+          if (ev.pointerType === 'touch' || m.svg.classed('movendo')) { m.tip.style('display', 'none'); return; }
           const [mx, my] = d3.pointer(ev, el);
+          if (m.tipId === d.id && m.tip.style('display') !== 'none') {
+            const w0 = el.clientWidth, h0 = el.clientHeight, tw0 = m.tip.node().offsetWidth || 200, th0 = m.tip.node().offsetHeight || 60;
+            m.tip.style('left', Math.max(4, mx + 16 + tw0 > w0 ? mx - tw0 - 12 : mx + 16) + 'px').style('top', Math.max(4, my + 16 + th0 > h0 ? my - th0 - 12 : my + 16) + 'px');
+            return;
+          }
+          m.tipId = d.id;
           const r = porId[d.id];
           const sobT = sob && r && r.suserano ? r.suserano : null;
           const f = sobT || (r ? (r.nucleo || r.suserano) : null);
@@ -727,11 +814,11 @@ dash.calc('faccao_mapa', {
           t.append('b').text(sobT ? nomeFaccao(sobT) : (d.nome || 'Província sem nome'));
           m.tip.append('div').text(sobT ? 'Facção soberana' : statusDe(r));
           m.tip.append('div').attr('class', 'hint').text(d.id === L.sel ? 'Selecionada' : 'Clique para ver os detalhes');
-          const w = el.clientWidth, tw = m.tip.node().offsetWidth || 200;
-          const left = mx + 16 + tw > w ? mx - tw - 12 : mx + 16;
-          m.tip.style('display', null).style('left', Math.max(4, left) + 'px').style('top', Math.max(4, my + 16) + 'px');
+          m.tip.style('display', null);
+          const w = el.clientWidth, hh = el.clientHeight, tw = m.tip.node().offsetWidth || 200, th = m.tip.node().offsetHeight || 60;
+          m.tip.style('left', Math.max(4, mx + 16 + tw > w ? mx - tw - 12 : mx + 16) + 'px').style('top', Math.max(4, my + 16 + th > hh ? my - th - 12 : my + 16) + 'px');
         })
-        .on('pointerleave', () => { m.tip.style('display', 'none'); if (sob) { m.go.selectAll('g.fac.hov').classed('hov', false); m.go.selectAll('g.fac.on').raise(); } })
+        .on('pointerleave', () => { m.tip.style('display', 'none'); m.tipId = null; L.desenhaHov(null); if (sob) { m.go.selectAll('g.fac.hov').classed('hov', false); m.go.selectAll('g.fac.on').raise(); } })
         .on('click', (ev, d) => { ev.stopPropagation(); m.tip.style('display', 'none'); if (sob && dono(d)) { const f = dono(d); if (L.foco !== f) L.focaFaccao(f, true, true); const nuc = pv.data.find((x) => porId[x.id] && porId[x.id].nucleo === f); seleciona(nuc ? nuc.id : d.id, false); return; } if (L.foco && dono(d) !== L.foco) L.focaFaccao(null); seleciona(d.id, false); });
 
       // nomes das facções
@@ -787,6 +874,7 @@ dash.calc('faccao_mapa', {
     const fac = dash.data('faccoes');
     const fm = linhasDe('faccao_mapa') || [];
     el.replaceChildren();
+    el.classList.toggle('vazia', !L.sel);
     el.style.setProperty('--ficha-cor', 'var(--color-border-line)');
     if (!L.sel) {
       const v = h('div', 'lsc-vazio');
@@ -975,6 +1063,6 @@ dash.calc('faccao_mapa', {
 })();
 
 </script>
-<script>dash._runAll();</script>
+<script>dash._runAll(); window.LSC.restauraUrl && window.LSC.restauraUrl();</script>
 </body>
 </html>
