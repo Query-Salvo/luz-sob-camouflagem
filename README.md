@@ -6,12 +6,18 @@ Abra o `index.html` no navegador (ou o link do GitHub Pages deste repositório).
 
 ## O que dá para fazer
 
-- Arrastar e dar zoom (roda do mouse depois de clicar no mapa, duplo clique, botões + e −, tela cheia).
+- Arrastar e dar zoom de 1× a 12× (roda do mouse, pinça no celular, botões + e −, setas do teclado, tela cheia). O minimapa pode ser clicado ou arrastado.
 - Alternar entre três visualizações: facções e vassalos, só facções soberanas, cores originais.
-- Buscar província ou facção e destacar o território de uma facção pela legenda.
-- Clicar numa província para ver o dono e os números da facção.
-- Camada de relevo e biomas (botão "Relevo"), com costa, rios e lagos em vetor e montanhas; os blocos de maior resolução carregam conforme o zoom.
-- Camada de cidades e estradas (botão "Cidades e estradas"): 1.131 assentamentos com população, estradas em três níveis, vaus, pontes e nascentes. Os nomes aparecem conforme o zoom; passar o mouse mostra a população, e clicar abre o território.
+- Buscar província, facção ou cidade e voar até o resultado; destacar o território de uma facção pela legenda.
+- Clicar numa província ou cidade para abrir a ficha da facção; duplo clique numa cidade aproxima nela. A trilha no canto (Soberana › Vassalo › Província › Cidade) leva de volta a cada nível.
+- No celular: toque seleciona, toque longo mostra a dica, a ficha abre por baixo do mapa.
+- Camada de relevo e biomas (botão "Relevo"), com costa, rios e lagos em vetor; os blocos de maior resolução carregam conforme o zoom.
+- Camada de cidades e estradas (botão "Cidades e estradas"): 1.131 assentamentos com população, estradas principais, secundárias e trilhas, vaus, pontes e nascentes.
+- Nomes sem sobreposição, por prioridade: capital > sede > facção > vassalo > cidade grande > média > pequena > vilarejo.
+- Botão "Legenda" com biomas, água, travessias, estradas, povoações e fronteiras; escala e rosa dos ventos.
+- O endereço guarda modo, camadas, zoom, centro e seleção: é só copiar o link para compartilhar a vista exata.
+
+A escala supõe 1 unidade do mapa ≈ 2 km (cerca de 14 hab/km² nas terras). Para mudar, altere `KM_UNIDADE` no código.
 
 ## Cidades
 
