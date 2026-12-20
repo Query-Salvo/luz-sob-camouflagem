@@ -2,6 +2,8 @@
 
 Protótipo local do Luz Sob Camouflagem. Só precisa do Node 24; não instala nenhum pacote.
 
+**Como o jogo funciona:** [`web/manual.md`](web/manual.md) explica todas as mecânicas (mapa, economia, ordens, turno, tecnologia, exércitos, personagens e batalha campal). No jogo, o botão **Manual** abre o mesmo texto.
+
 ## Jogar pelo link (site)
 https://query-salvo.github.io/luz-sob-camouflagem/ abre o jogo direto no navegador, sem instalar nada. Cada pessoa joga a própria partida, que fica salva no navegador dela (some se ela limpar os dados do site). A pintura de retratos por IA só funciona no computador.
 

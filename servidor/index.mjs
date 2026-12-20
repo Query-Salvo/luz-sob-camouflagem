@@ -12,7 +12,7 @@ import { temIA } from './ia.mjs';
 import { listarPinturas, pintar } from './pinturas.mjs';
 
 const PORTA = +(process.env.PORT || 4810), RAIZ = fileURLToPath(new URL('..', import.meta.url)), zip = promisify(gzip);
-const TIPO = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.bin': 'application/octet-stream', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp' };
+const TIPO = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.md': 'text/markdown; charset=utf-8', '.bin': 'application/octet-stream', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp' };
 const ouvintes = new Set(), cache = new Map();
 const db = abrir(); for (const x of completar(db)) console.log('Partida atualizada:', x);
 const partida = abrirPartida(db, msg => { const t = `data: ${JSON.stringify(msg)}\n\n`; for (const r of ouvintes) r.write(t); });
