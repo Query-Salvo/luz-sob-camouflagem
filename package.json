@@ -1,0 +1,13 @@
+{
+  "name": "luz-sob-camouflagem",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=24" },
+  "scripts": {
+    "importar": "python importar/exporta_mapa.py",
+    "semear": "node banco/semear.mjs",
+    "jogo": "node servidor/index.mjs",
+    "teste": "node --test testes/*.test.mjs"
+  }
+}

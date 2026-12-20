@@ -1,0 +1,30 @@
+// Modos de mapa. Modo novo? Some um objeto à lista: { id, nome, cor(p, c) -> [r,g,b,a], valor(p, c), legenda(c) }.
+// a (0 a 255) é quanto a cor cobre o relevo.
+export const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+const css = c => `rgb(${c.slice(0, 3).map(Math.round).join(',')})`, mix = (a, b, k) => a.map((x, i) => x + (b[i] - x) * k);
+const escala = (paradas, k) => { k = Math.max(0, Math.min(1, k)) * (paradas.length - 1); const i = Math.min(Math.floor(k), paradas.length - 2); return mix(paradas[i], paradas[i + 1], k - i); };
+const VERDE = ['#8c3b2e', '#d08a4a', '#efe0a8', '#8fb36a', '#2f6b4a'].map(hex), OCRE = ['#f3e6c4', '#e0b565', '#b56f35', '#6a3320'].map(hex), AZUL = ['#f2ead6', '#c9cfb2', '#7fa7a0', '#3f6f86', '#23405e'].map(hex);
+const CULT = { latino: '#c9a15a', grego: '#6f9fc4', oriental: '#d3c46a', selvagem: '#7c8a5c', ikariano: '#8ab06a', germanico: '#8b7a66', franco: '#6a74b8', nordico: '#9fc0cc', eslavo: '#5c9a6e', orc: '#4f6b44', persa: '#3f9a90', celta: '#b58ab0' };
+const EST = { 'Estrada principal': '#a8632c', 'Estrada secundária': '#dcae6a', Caminho: '#ece0c0' };
+const CID = { 'Capital de facção': '#d99a1f', 'Sede de vassalo': '#5b3585', 'Cidade grande': '#1f4f94', 'Cidade média': '#4f86c4', 'Cidade pequena': '#a9cbe6' };
+const VAZIO = [236, 226, 204, 150];
+const cheia = (c, a = 225) => [...c, a];
+const n = x => Math.round(x).toLocaleString('pt-BR');
+const conta = (c, f) => { const r = {}; for (const p of c.lista('provincia')) { const k = f(p); if (k) r[k] = (r[k] ?? 0) + 1; } return Object.entries(r).sort((a, b) => b[1] - a[1]); };
+const faixas = (nivel, pal, max) => Object.values(nivel).map(l => [css(escala(pal, (l.nivel - 1) / (max - 1))), `${l.nivel}. ${l.nome}`]);
+
+const capitalDe = (p, c) => { const f = c.T.faccao[c.T.entidade[p.entidade_id].faccao_id]; return f?.capital_id === p.id ? f : null; };     // capital de NPC pequeno pode ser só uma vila
+export const MODOS = [
+  { id: 'politico', nome: 'Político', fronteira: 1,
+    cor(p, c) { const e = c.T.entidade[p.entidade_id], f = c.T.faccao[e.faccao_id]; if (!f) return VAZIO; const b = hex(f.cor); return e.tipo === 'núcleo' ? cheia(b, 215) : cheia(mix(b, [244, 234, 212], .42), 205); },
+    valor: (p, c) => { const e = c.T.entidade[p.entidade_id], f = c.T.faccao[e.faccao_id]; return !f ? 'Sem facção' : e.tipo === 'núcleo' ? f.nome : `${e.nome}, vassalo de ${f.nome}`; },
+    legenda: c => { const fs = c.lista('faccao'), npcs = fs.filter(f => f.npc).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR')), l = f => [f.cor, f.nome]; return [...fs.filter(f => !f.npc).map(l), ...(c.lista('entidade').some(e => !e.faccao_id) ? [['#ece2cc', 'Sem facção']] : []), ...(npcs.length ? [[null, `NPCs (${npcs.length})`], ...npcs.map(l)] : [])]; }, nota: 'Tom claro: vassalos.' },
+  { id: 'materia', nome: 'Matéria-prima', cor: (p, c) => cheia(hex(c.base.bem[p.bem].cor), 235), valor: p => p.bem, legenda: c => conta(c, p => p.bem).map(([k, q]) => [c.base.bem[k].cor, `${k} (${q})`]) },
+  { id: 'prosperidade', nome: 'Prosperidade', cor: p => cheia(escala(VERDE, (p.prosperidade - 1) / 9), 230), valor: (p, c) => `${p.prosperidade}. ${c.base.nivelP[p.prosperidade].nome}`, legenda: c => faixas(c.base.nivelP, VERDE, 10) },
+  { id: 'exploracao', nome: 'Exploração', cor: p => cheia(escala(OCRE, (p.exploracao - 1) / 5), 230), valor: (p, c) => `${p.exploracao}. ${c.base.nivelE[p.exploracao].nome}`, legenda: c => faixas(c.base.nivelE, OCRE, 6) },
+  { id: 'populacao', nome: 'População', cor: p => cheia(escala(AZUL, Math.log(Math.max(p.populacao, 1000) / 1000) / Math.log(200)), 230), valor: p => `${n(p.populacao)} habitantes`, legenda: () => [1000, 5000, 20000, 60000, 200000].map(v => [css(escala(AZUL, Math.log(v / 1000) / Math.log(200))), `${n(v)} hab.`]) },
+  { id: 'cultura', nome: 'Cultura', cor: (p, c) => cheia(hex(CULT[c.base.prov[p.id].cultura] ?? '#cccccc'), 220), valor: (p, c) => c.base.prov[p.id].cultura, legenda: c => conta(c, p => c.base.prov[p.id].cultura).map(([k, q]) => [CULT[k], `${k} (${q})`]) },
+  { id: 'estradas', nome: 'Estradas', cor: (p, c) => { const e = EST[c.base.prov[p.id].estrada]; return e ? cheia(hex(e), 230) : VAZIO; }, valor: (p, c) => c.base.prov[p.id].estrada, legenda: () => [...Object.entries(EST).map(([k, v]) => [v, k]), ['#ece2cc', 'Sem estrada']] },
+  { id: 'cidades', nome: 'Cidades', cor: (p, c) => { const k = c.T.cidade[p.id]; return k ? cheia(hex(CID[capitalDe(p, c) ? 'Capital de facção' : k.rank]), 230) : VAZIO; }, valor: (p, c) => { const k = c.T.cidade[p.id], f = capitalDe(p, c); return !k ? 'Sem cidade' : f ? `${k.nome}, capital de ${f.nome}${/^Capital/.test(k.rank) ? '' : ` (${k.rank.toLowerCase()})`}` : `${k.nome}, ${k.rank.toLowerCase()}`; }, legenda: () => [...Object.entries(CID).map(([k, v]) => [v, k]), ['#ece2cc', 'Sem cidade']] },
+  { id: 'relevo', nome: 'Relevo', cor: () => [0, 0, 0, 0], valor: (p, c) => c.base.prov[p.id].bioma, legenda: () => [], nota: 'Biomas e sombras do mapa de relevo.' }
+];

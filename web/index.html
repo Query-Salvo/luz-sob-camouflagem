@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Luz Sob Camouflagem</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/estilo.css">
+<script>window.cedo = {}; for (const u of ['/mapa/mapa.json', '/api/regras', '/api/estado', ...['ids', 'dist', 'rio', 'terreno', 'relevo', 'costa', 'fluxo'].map(n => `/mapa/leve_${n}.bin`)]) (cedo[u] = fetch(u)).catch(() => {});</script>
+<link rel="modulepreload" href="/js/desenho.js">
+<link rel="modulepreload" href="/js/camera.js">
+<link rel="modulepreload" href="/js/camadas.js">
+<link rel="modulepreload" href="/js/modos.js">
+<link rel="modulepreload" href="/js/tecnologia.js">
+<link rel="modulepreload" href="/js/painel.js">
+<link rel="modulepreload" href="/js/letreiro.js">
+<link rel="modulepreload" href="/js/glsl.js">
+<link rel="modulepreload" href="/js/estradas3d.js">
+<link rel="modulepreload" href="/js/tropas3d.js">
+<link rel="modulepreload" href="/js/cidades3d.js">
+<link rel="modulepreload" href="/js/montagem.js">
+<link rel="modulepreload" href="/js/pecas3d.js">
+<link rel="modulepreload" href="/js/unidades.js">
+<link rel="modulepreload" href="/js/malha.js">
+<link rel="modulepreload" href="/js/figuras.js">
+<link rel="modulepreload" href="/motor/economia.mjs">
+<link rel="modulepreload" href="/motor/contexto.mjs">
+<link rel="modulepreload" href="/motor/tecnologia.mjs">
+<link rel="modulepreload" href="/motor/ordens/construir.mjs">
+</head>
+<body>
+<canvas id="mapa" aria-label="Mapa do jogo"></canvas>
+<canvas id="textos" aria-hidden="true"></canvas>
+<canvas id="cima" aria-hidden="true"></canvas>
+
+<header id="topo">
+  <div class="marca"><strong>Luz Sob Camouflagem</strong><span id="turno"></span></div>
+  <label class="fac"><i id="cor"></i><select id="faccao" aria-label="Facção em jogo"></select></label>
+  <div id="cofre"></div>
+  <div class="turnos">
+    <label title="As facções sem ordens suas recebem ordens simples de teste"><input type="checkbox" id="simular" checked> Outras facções agem</label>
+    <button id="abrir-tec">Tecnologia</button>
+    <button id="abrir-retratos">Personagens</button>
+    <button id="abrir-batalha" onclick="location.href = '/batalha.html'" title="Teste de batalha, separado da partida">Batalha</button>
+    <button id="voltar" title="Desfazer o último turno">Voltar turno</button>
+    <button id="auto" aria-pressed="false" title="Passar um turno a cada 3 segundos">Automático</button>
+    <button id="passar" class="forte">Passar turno</button>
+  </div>
+</header>
+
+<nav id="lado" aria-label="Modos de mapa">
+  <input id="busca" type="search" placeholder="Buscar província" list="nomes" aria-label="Buscar província" autocomplete="off"><datalist id="nomes"></datalist>
+  <div id="modos"></div>
+  <details id="caixa-legenda" open><summary>Legenda</summary><ul id="legenda"></ul></details>
+  <details><summary>Camadas</summary><div id="camadas"></div></details>
+</nav>
+
+<aside id="painel" aria-live="polite"></aside>
+<section id="diario" aria-label="Acontecimentos"></section>
+<section id="tecnologia" role="dialog" aria-modal="true" aria-labelledby="tit-tec" hidden></section>
+<section id="retratos" role="dialog" aria-modal="true" aria-labelledby="tit-ret" hidden></section>
+<div id="dica" hidden></div>
+<div id="aviso" role="status" hidden></div>
+<div id="carga"><div><strong>Luz Sob Camouflagem</strong><p id="carga-texto">Abrindo o mapa…</p><progress id="carga-barra" max="1" value="0"></progress></div></div>
+<script type="module" src="/js/main.js"></script>
+</body>
+</html>

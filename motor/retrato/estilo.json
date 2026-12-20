@@ -1,0 +1,7 @@
+{
+ "_leia": "Estilo de arte do jogo inteiro. 'arte' vai no começo de todo pedido à IA de imagem. Mudar o estilo muda a chave do cache e pede pinturas novas.",
+ "arte": "pintura metafísica a óleo à maneira de Giorgio de Chirico, retrato de busto realista, praça italiana vazia com arcadas ao fundo, céu verde-azulado, sol baixo e sombras longas, volumes sólidos, pinceladas visíveis",
+ "evitar": "texto, letras, assinatura, marca d'água, moldura, roupas modernas, estilo fotográfico",
+ "formato": "vertical, proporção 4:5",
+ "mostrar_pintura": true
+}

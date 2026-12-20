@@ -1,0 +1,11 @@
+# Partida salva e backups: cada pessoa cria a sua ao abrir o jogo pela primeira vez
+banco/*.db
+banco/*.db-journal
+banco/*.db-wal
+banco/*.db-shm
+# Pinturas por IA e arquivos do sistema
+web/retratos/
+node_modules/
+.env
+Thumbs.db
+desktop.ini

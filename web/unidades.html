@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Unidades em 3D · Luz Sob Camouflagem</title>
+<style>
+:root { --papel: #f7efdc; --tinta: #24130f; --linha: #d8c6a0; --vinho: #8f1420; --suave: #6b4a3c; }
+* { box-sizing: border-box; } body { margin: 0; height: 100vh; display: grid; grid-template: 100vh / 300px 1fr; background: #e9dcc0; color: var(--tinta); font: 14px/1.45 system-ui, sans-serif; overflow: hidden; }
+aside { background: var(--papel); border-right: 1px solid var(--linha); overflow: auto; padding: 16px 12px 24px; } h1 { font: 600 20px Georgia, serif; margin: 0 0 2px; } h2 { font: 600 15px Georgia, serif; margin: 18px 0 6px; } p { margin: 0; color: var(--suave); } a { color: var(--vinho); }
+aside button { display: flex; justify-content: space-between; gap: 8px; width: 100%; padding: 7px 9px; border: 0; border-radius: 5px; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; } aside button:hover { background: #ecdfc2; } aside button[aria-pressed=true] { background: var(--vinho); color: #fff; } aside button small { opacity: .75; white-space: nowrap; }
+main { position: relative; min-width: 0; } canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: grab; touch-action: none; } canvas:active { cursor: grabbing; } button:focus-visible, select:focus-visible { outline: 2px solid var(--vinho); outline-offset: 2px; }
+#ficha { position: absolute; left: 18px; top: 16px; max-width: 420px; } #ficha h3 { font: 600 26px Georgia, serif; margin: 0; } #barra { position: absolute; left: 18px; right: 18px; bottom: 18px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+#barra > * { background: var(--papel); border: 1px solid var(--linha); border-radius: 6px; padding: 8px 12px; font: inherit; color: inherit; } #barra button { cursor: pointer; } #barra button[aria-pressed=true] { background: var(--vinho); border-color: var(--vinho); color: #fff; }
+@media (max-width: 720px) { body { grid-template: 58vh 42vh / 1fr; } main { order: -1; } aside { border-right: 0; border-top: 1px solid var(--linha); } #ficha h3 { font-size: 20px; } }
+</style></head><body>
+<aside><h1>Unidades em 3D</h1><p>Arraste para girar, role para aproximar. <a href="/">Voltar ao mapa</a></p><div id="lista"></div></aside>
+<main><canvas id="tela"></canvas><div id="ficha" aria-live="polite"></div><div id="barra"><button id="um">Soldado</button><button id="varios">Grupo</button><button id="anda">Marchar</button><label>Cor de <select id="cor"></select></label></div></main>
+<script type="module" src="/js/galeria.js"></script></body></html>
