@@ -46,7 +46,7 @@ console.log(`Site montado em ${SAIDA} (${(tamanho(SAIDA) / 1048576).toFixed(0)} 
 
 // 5. envio: um commit novo no ramo gh-pages com exatamente o conteúdo da pasta montada
 if (enviar) {
-  const git = (args, env = {}) => execFileSync('git', args, { cwd: RAIZ, env: { ...process.env, ...env }, encoding: 'utf8' }).trim();
+  const git = (args, env = {}) => execFileSync('git', args, { cwd: RAIZ, env: { ...process.env, ...env }, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
   const indice = join(tmpdir(), `luz-site-index-${process.pid}`), E = { GIT_INDEX_FILE: indice }; rmSync(indice, { force: true });
   git(['--work-tree', SAIDA, 'add', '-A', '--force', '.'], E); const arvore = git(['write-tree'], E); rmSync(indice, { force: true });
   let pai = null; try { git(['fetch', '-q', 'origin', 'gh-pages:refs/remotes/origin/gh-pages']); pai = git(['rev-parse', 'refs/remotes/origin/gh-pages']); } catch { try { pai = git(['rev-parse', '--verify', '-q', 'refs/heads/gh-pages']); } catch {} }
