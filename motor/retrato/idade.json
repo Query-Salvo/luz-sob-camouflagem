@@ -1,0 +1,58 @@
+{
+ "_leia": "Regras de envelhecimento. 'visual' é a idade que o rosto aparenta, depois da curva da espécie. Mude os números à vontade; não há código para alterar.",
+ "faixas": [
+  { "id": "crianca", "nome": "Criança", "de": 0, "ate": 12 },
+  { "id": "adolescente", "nome": "Adolescente", "de": 13, "ate": 17 },
+  { "id": "adulto_jovem", "nome": "Adulto jovem", "de": 18, "ate": 29 },
+  { "id": "adulto", "nome": "Adulto", "de": 30, "ate": 44 },
+  { "id": "meia_idade", "nome": "Meia-idade", "de": 45, "ate": 59 },
+  { "id": "idoso", "nome": "Idoso", "de": 60, "ate": 74 },
+  { "id": "muito_idoso", "nome": "Muito idoso", "de": 75, "ate": 999 }
+ ],
+ "curvas": {
+  "grey": [[34, 0, 0], [45, 0.2, 0.2], [59, 0.46, 0.5], [60, 0.5, 0.54], [74, 0.8, 0.9], [77, 1, 1]],
+  "wrinkles": [[29, 0], [44, 0.22], [59, 0.5], [74, 0.8], [88, 1]],
+  "stoop": [[58, 0], [74, 0.45], [90, 1]]
+ },
+ "_curvas": "grey: [idade visual, mínimo, máximo]; a semente do personagem escolhe o ponto entre os dois. wrinkles e stoop: [idade, valor]. Entre os pontos a passagem é gradual.",
+ "calvicie": { "chance": { "masculino": 0.45, "feminino": 0.03, "neutro": 0.2 }, "comeca": [30, 48], "anos_por_estagio": [7, 13] },
+ "barba_adolescente": { "idade": [15, 17], "chance": 0.6, "estilos": ["por_fazer"] },
+ "barba_adulta": { "idade": [19, 24], "chance": 0.5, "estilos": ["curta_aparada", "cavanhaque", "bigode", "cheia"] },
+ "peso": [
+  { "idade": [45, 59], "chance": 0.4, "passo": 1 },
+  { "idade": [75, 82], "chance": 1, "passo": -1 },
+  { "idade": [80, 88], "chance": 0.6, "passo": -1 }
+ ],
+ "acessorio_velhice": { "idade": [75, 84], "chance": 0.4, "id": "bengala" },
+ "_especies": "madura: até essa idade cresce como humano. ritmo: anos visuais por ano vivido depois disso. grisalho false: não fica grisalho. pele_velha: cor para onde a pele caminha entre pele_de e pele_ate, até a proporção pele_max.",
+ "especies": {
+  "humano": { "madura": 20, "ritmo": 1 },
+  "elfo": { "madura": 20, "ritmo": 0.2 },
+  "meio_elfo": { "madura": 20, "ritmo": 0.5 },
+  "salamandri": { "madura": 16, "ritmo": 0.8, "grisalho": false, "calvo": false, "pele_velha": "#c9c4a4", "pele_de": 30, "pele_ate": 80, "pele_max": 0.65 },
+  "lobisomem": { "madura": 20, "ritmo": 0.6 },
+  "homem_lagarto": { "madura": 15, "ritmo": 0.7, "grisalho": false, "calvo": false, "pele_velha": "#6c6a4c", "pele_de": 35, "pele_ate": 85, "pele_max": 0.55 },
+  "orc": { "madura": 16, "ritmo": 1.2 },
+  "homem_sapo": { "madura": 10, "ritmo": 1, "grisalho": false, "calvo": false, "pele_velha": "#8a7d56", "pele_de": 30, "pele_ate": 75, "pele_max": 0.5 },
+  "homem_peixe": { "madura": 12, "ritmo": 0.9, "grisalho": false, "calvo": false, "pele_velha": "#c3cbd0", "pele_de": 30, "pele_ate": 80, "pele_max": 0.6 },
+  "kobold": { "madura": 8, "ritmo": 1.3, "grisalho": false, "calvo": false, "pele_velha": "#8d7a6b", "pele_de": 30, "pele_ate": 75, "pele_max": 0.5 },
+  "homem_tartaruga": { "madura": 25, "ritmo": 0.3, "grisalho": false, "calvo": false, "pele_velha": "#8c8f74", "pele_de": 30, "pele_ate": 75, "pele_max": 0.5 },
+  "homem_coruja": { "madura": 15, "ritmo": 0.7, "grisalho": false, "calvo": false, "pele_velha": "#d8d4cb", "pele_de": 35, "pele_ate": 80, "pele_max": 0.7 }
+ },
+ "branco": { "grisalho": "#a5a19c", "branco": "#efece6" },
+ "eventos": [
+  { "id": "ferimento_batalha", "nome": "Ferimento em batalha", "marca_uma_de": ["cicatriz_rosto_esq", "cicatriz_rosto_dir", "cicatriz_olho", "nariz_quebrado", "orelha_cortada"] },
+  { "id": "perda_olho", "nome": "Perde um olho", "marca_uma_de": ["tapa_olho", "olho_cego"] },
+  { "id": "queimadura", "nome": "Queimadura", "marca_uma_de": ["queimadura"] },
+  { "id": "doenca", "nome": "Doença", "passo": { "weight_tier": -1 }, "soma": { "wrinkles": 0.06 } },
+  { "id": "recuperacao", "nome": "Recupera a saúde", "passo": { "weight_tier": 1 } },
+  { "id": "fartura", "nome": "Anos de fartura", "passo": { "weight_tier": 1 } },
+  { "id": "coroacao", "nome": "Coroação", "valor": { "headgear": "coroa", "background": "sala_trono" } },
+  { "id": "coroacao_imperial", "nome": "Coroação imperial", "valor": { "headgear": "coroa_imperial", "background": "sala_trono" } },
+  { "id": "luto", "nome": "Luto", "valor": { "clothing_primary_color": "preto", "clothing_secondary_color": "cinza" } },
+  { "id": "trauma_magico", "nome": "Trauma mágico: o cabelo embranquece", "soma": { "grey": 0.6 } },
+  { "id": "ritual", "nome": "Ritual tribal", "marca_uma_de": ["tatuagem_tribal", "pintura_guerra"] },
+  { "id": "transformar", "nome": "Vira lobo", "valor": { "form": "lobo" }, "especies": ["lobisomem"] },
+  { "id": "destransformar", "nome": "Volta à forma humana", "valor": { "form": "humana" }, "especies": ["lobisomem"] }
+ ]
+}
