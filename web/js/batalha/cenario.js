@@ -1,7 +1,7 @@
 // Peças abstratas do campo: soldados, cavalos, canhões, árvores, casas, pontes e trincheiras, todos como peças de tabuleiro de poucas faces.
 // Medidas em casas (1 = 100 m). Cada ponto da malha leva x, y, z, normal e a "parte", que diz a cor (ver PALETA). Parte 0 é a cor do dono.
-import { TROPAS, CLASSES, tem, ehPique, atirador } from '/motor/batalha/tropas.mjs';
-import { sorteio } from '/motor/batalha/campo.mjs';
+import { TROPAS, CLASSES, tem, ehPique, atirador } from '../../motor/batalha/tropas.mjs';
+import { sorteio } from '../../motor/batalha/campo.mjs';
 
 // cores fixas das partes. 0 = cor do lado, 6 = cor do lado mais clara, 10 = cor do lado mais escura (calculadas no shader)
 export const PALETA = [[0, 0, 0], [.86, .79, .66], [.27, .21, .16], [.44, .31, .21], [.60, .45, .22], [.46, .34, .23], [0, 0, 0], [.90, .86, .76], [.63, .28, .19], [.42, .33, .23], [0, 0, 0], [.64, .64, .62]];

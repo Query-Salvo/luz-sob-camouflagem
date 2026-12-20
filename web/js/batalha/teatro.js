@@ -1,7 +1,7 @@
 // O que se vê acontecer: guarda a situação de cada unidade na tela, encena os acontecimentos que as regras devolvem e desenha placas e números por cima do campo.
-import { TROPAS, ARMAS, montado, art, ligeira } from '/motor/batalha/tropas.mjs';
-import { DX, DY } from '/motor/batalha/campo.mjs';
-import { visiveis } from '/motor/batalha/combate.mjs';
+import { TROPAS, ARMAS, montado, art, ligeira } from '../../motor/batalha/tropas.mjs';
+import { DX, DY } from '../../motor/batalha/campo.mjs';
+import { visiveis } from '../../motor/batalha/combate.mjs';
 import { forma, MALHAS } from './cenario.js';
 
 export const RUMO = d => d * Math.PI / 4;

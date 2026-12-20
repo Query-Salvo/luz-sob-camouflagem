@@ -1,6 +1,6 @@
 // Tela da árvore de tecnologia: abas por ramo, cartões ligados por linhas e detalhes com a ordem de pesquisa.
-import { economia } from '/motor/economia.mjs';
-import { bonusDa, custoPesquisa, estadoDa, pesquisasDe, turnosPesquisa } from '/motor/tecnologia.mjs';
+import { economia } from '../motor/economia.mjs';
+import { bonusDa, custoPesquisa, estadoDa, pesquisasDe, turnosPesquisa } from '../motor/tecnologia.mjs';
 import { esc, num } from './painel.js';
 const CL = 214, CA = 78, VX = 46, VY = 12, CLASSE = { 'concluída': 'feita', 'em curso': 'curso', 'ordenada': 'curso', 'disponível': 'livre', 'bloqueada': 'presa' };
 const plural = n => n === 1 ? '1 turno' : `${n} turnos`;

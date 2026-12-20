@@ -1,5 +1,7 @@
 // Operário: faz em segundo plano o que travaria a tela. Calcula as fronteiras e busca as camadas em tamanho cheio.
-let ids, L, A; const pronto = fetch('/mapa/leve_ids.bin').then(r => r.arrayBuffer()).then(b => { ids = new Uint16Array(b); });
+// no site (?local) as camadas vêm comprimidas, como .bin.gz
+const LOCAL = location.search.includes('local'), baixar = async u => { if (!LOCAL) return fetch(u); const r = await fetch(u + '.gz'); if (!r.ok) return r; const b = new Uint8Array(await r.arrayBuffer()); return b[0] === 0x1f && b[1] === 0x8b ? new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))) : new Response(b); };
+let ids, L, A; const pronto = baixar('../mapa/leve_ids.bin').then(r => r.arrayBuffer()).then(b => { ids = new Uint16Array(b); });
 onmessage = async ({ data: d }) => {
   if (d.tipo === 'fronteiras') {                 // distância de cada ponto até terra de outro dono, em dezesseis avos de px do mapa
     await pronto; L = d.l; A = d.a; const n = L * A, O = new Int32Array(n), D = new Uint16Array(n).fill(2560), tab = d.tab;
@@ -10,6 +12,6 @@ onmessage = async ({ data: d }) => {
     const r = new Uint8Array(n); for (let i = 0; i < n; i++) { const v = D[i] / 10; r[i] = v > 255 ? 255 : v; } postMessage({ tipo: 'fronteiras', n: d.n, dono: r }, [r.buffer]);
   }
   if (d.tipo === 'camadas') for (const [nome, arquivo] of d.lista) {
-    try { const r = await fetch('/mapa/' + arquivo); if (!r.ok) throw new Error(r.status); const b = await r.arrayBuffer(); postMessage({ tipo: 'camada', nome, b }, [b]); } catch (e) { postMessage({ tipo: 'camada', nome, erro: String(e) }); }
+    try { const r = await baixar('../mapa/' + arquivo); if (!r.ok) throw new Error(r.status); const b = await r.arrayBuffer(); postMessage({ tipo: 'camada', nome, b }, [b]); } catch (e) { postMessage({ tipo: 'camada', nome, erro: String(e) }); }
   }
 };

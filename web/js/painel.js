@@ -1,7 +1,7 @@
 // Painel da direita: facção, província ou exército. As contas vêm do mesmo motor do servidor.
-import { mercado, producao } from '/motor/economia.mjs';
-import { contexto } from '/motor/contexto.mjs';
-import { cabe, vagas } from '/motor/ordens/construir.mjs';
+import { mercado, producao } from '../motor/economia.mjs';
+import { contexto } from '../motor/contexto.mjs';
+import { cabe, vagas } from '../motor/ordens/construir.mjs';
 export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 export const num = x => Math.round(x).toLocaleString('pt-BR');
 const sinal = x => `<span class="${x >= 0 ? 'bom' : 'ruim'}">${x >= 0 ? '+' : '−'}${num(Math.abs(x))}</span>`;

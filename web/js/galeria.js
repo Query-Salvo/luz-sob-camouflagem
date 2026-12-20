@@ -1,10 +1,11 @@
 // Vitrine das unidades: mostra um modelo por vez, fora do mapa, com as mesmas malhas e a mesma animação.
+import { api } from './api.js';
 import { SOL } from './glsl.js';
 import { ENTRADA, ANIMA, PINTA, ligaMalha, ligaCopias, copias, corNum, figurasDe } from './tropas3d.js';
 import { UNIDADES, malhaDe } from './unidades.js';
 const $ = id => document.getElementById(id), tela = $('tela'), gl = tela.getContext('webgl2', { antialias: true, alpha: false, stencil: true, preserveDrawingBuffer: true }), TEC = {};
-const FACCOES = await fetch('/api/estado').then(r => r.json()).then(e => Object.values(e.tabelas.faccao)).catch(() => [{ nome: 'Vermelho', cor: '#a8202c' }]);
-await fetch('/api/regras').then(r => r.json()).then(r => r.tecnologia.forEach(t => TEC[t.id] = t.nome)).catch(() => {});
+const FACCOES = await api('estado').then(e => Object.values(e.tabelas.faccao)).catch(() => [{ nome: 'Vermelho', cor: '#a8202c' }]);
+await api('regras').then(r => r.tecnologia.forEach(t => TEC[t.id] = t.nome)).catch(() => {});
 
 const CAB = `#version 300 es
 precision highp float; precision highp int;

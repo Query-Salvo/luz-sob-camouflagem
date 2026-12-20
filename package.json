@@ -8,6 +8,7 @@
     "importar": "python importar/exporta_mapa.py",
     "semear": "node banco/semear.mjs",
     "jogo": "node servidor/index.mjs",
-    "teste": "node --test testes/*.test.mjs"
+    "teste": "node --test testes/*.test.mjs",
+    "publicar": "node importar/publicar.mjs"
   }
 }

@@ -1,12 +1,12 @@
 // Corpo: a malha do busto (MakeHuman, CC0) moldada pelo DNA do personagem.
 // Tudo é feito na pose neutra, olhando para +z. A pose (giro da cabeça e do tronco) é aplicada no desenho.
-import { idadeVisual, sorte } from '/motor/retrato/dna.mjs';
+import { idadeVisual, sorte } from '../../motor/retrato/dna.mjs';
 
 const TIPOS = { float32: Float32Array, uint16: Uint16Array, int16: Int16Array };
 export const suave = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 export const lim = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 
-export async function carregarBase(raiz = '/retrato3d/') {
+export async function carregarBase(raiz = new URL('../../retrato3d/', import.meta.url).href) {
   const [info, bin] = await Promise.all([fetch(raiz + 'busto.json').then(r => r.json()), fetch(raiz + 'busto.bin').then(r => r.arrayBuffer())]);
   const pega = n => { const [p, q, t] = info.buf[n]; return new TIPOS[t](bin, p, q); };
   const B = { info, pega, base: pega('base'), dono: pega('dono'), uv: pega('uv'), idx: pega('idx'), braco: pega('braco') };

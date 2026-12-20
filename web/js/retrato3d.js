@@ -1,8 +1,8 @@
 // Retratos em 3D na página: fila de pedidos, memória e disco. Quem desenha é o worker retrato3d/oficina.js.
 // Nada carrega antes do primeiro retrato aparecer na tela. Sem WebGL2, entra o desenho vetorial.
-import { PortraitRenderer } from '/motor/retrato/renderizador.mjs';
-import { completar } from '/motor/retrato/dna.mjs';
-import { sobreposicao } from '/motor/retrato/svg.mjs';
+import { PortraitRenderer } from '../motor/retrato/renderizador.mjs';
+import { completar } from '../motor/retrato/dna.mjs';
+import { sobreposicao } from '../motor/retrato/svg.mjs';
 
 export const VERSAO = 3;                                     // some 1 quando o desenho mudar: os retratos guardados no navegador são refeitos
 const TAM = [160, 260, 400, 600, 800], PED = new Map(), MEM = new Map(), FILA = new Map(); let worker = null, ocupado = null, serie = 0, vetor = false, quedas = 0;
@@ -13,7 +13,7 @@ const visual = ({ locked_traits, birth_turn, ...v }) => resumo(JSON.stringify(v)
 export const PRONTO = { vista: 'busto', largura: 400, altura: 500, amostras: 26, fios: 1 };
 export const estavel = ap => { const d = v => Math.round((v ?? 0) * 5) / 5; return completar({ ...ap, locked_traits: [], birth_turn: 0, age: ap.age < 8 ? ap.age : Math.round(ap.age / 5) * 5, grey: d(ap.grey), wrinkles: d(ap.wrinkles), stoop: d(ap.stoop) }); };
 export const nomePronto = ap => `${VERSAO}-${visual(ap)}`;
-let prontos; const temPronto = async n => (prontos ??= fetch('/retrato3d/prontos.json').then(r => r.ok ? r.json() : []).then(l => new Set(l)).catch(() => new Set())).then(s => s.has(n));
+let prontos; const temPronto = async n => (prontos ??= fetch('retrato3d/prontos.json').then(r => r.ok ? r.json() : []).then(l => new Set(l)).catch(() => new Set())).then(s => s.has(n));
 
 // ---------- disco: guarda os retratos prontos entre uma visita e outra
 const disco = { db: null, abrir() { return this.db ??= new Promise(ok => { const r = indexedDB.open('retratos3d', 1); r.onupgradeneeded = () => r.result.createObjectStore('q'); r.onsuccess = () => { const db = r.result; ok(db); const q = db.transaction('q').objectStore('q').getAllKeys(); q.onsuccess = () => { const velhas = q.result.filter(k => !k.startsWith(VERSAO + '|')), s = db.transaction('q', 'readwrite').objectStore('q'); if (q.result.length > 900) s.clear(); else velhas.forEach(k => s.delete(k)); }; }; r.onerror = () => ok(null); }); },
@@ -36,7 +36,7 @@ function proximo() {
   if (!m) return; FILA.delete(m.chave); ligar(); if (!worker) return m.alvos.forEach(a => a.desenhoVetorial()); ocupado = m; worker.postMessage({ id: m.id, ap: m.ap, op: m.op });
 }
 async function pedir(alvo, p, op, prio) {
-  if (op === PRONTO) { const n = nomePronto(p.ap); alvo.espera = n; if (await temPronto(n)) return alvo.espera === n && alvo.recebe(n, `/retrato3d/prontos/${n}.webp`); if (alvo.espera !== n) return; }
+  if (op === PRONTO) { const n = nomePronto(p.ap); alvo.espera = n; if (await temPronto(n)) return alvo.espera === n && alvo.recebe(n, `retrato3d/prontos/${n}.webp`); if (alvo.espera !== n) return; }
   const chave = alvo.espera = chaveDe(p, op), u = MEM.get(chave); if (u) return alvo.recebe(chave, u); if (vetor) return alvo.desenhoVetorial(); const guarda = op.largura >= 160 && op.altura > op.largura && !p.passageiro;
   if (guarda) { const b = await disco.le(chave); if (alvo.espera !== chave) return; if (b) return alvo.recebe(chave, MEM.get(chave) ?? lembra(chave, b)); }
   if (ocupado?.chave === chave) return ocupado.alvos.add(alvo); const t = FILA.get(chave) ?? { chave, id: ++serie, ap: p.ap, op, prio, guarda, alvos: new Set() }; t.alvos.add(alvo); t.prio = Math.max(t.prio, prio); FILA.set(chave, t); proximo();
@@ -48,7 +48,7 @@ class Quadro extends HTMLElement {
   disconnectedCallback() { vigia.unobserve(this); this.espera = null; }
   comecar() {
     if (this.p.leve) return pedir(this, this.p = { ...this.p, ap: estavel(this.p.ap), leve: false, firme: true }, PRONTO, this.p.prio ?? 1); if (this.p.firme) return pedir(this, this.p, PRONTO, this.p.prio ?? 1);
-    const p = this.p, w = this.clientWidth * Math.min(2, devicePixelRatio || 1), q = p.quadrado; if (!w) return vigia.observe(this); if (p.inicio) { p.inicio = false; const n = nomePronto(estavel(p.ap)); temPronto(n).then(s => { if (s && !this.querySelector('img') && this.isConnected) { const i = new Image(); i.alt = ''; i.src = `/retrato3d/prontos/${n}.webp`; this.prepend(i); } }); } const largura = p.rapido ? 260 : TAM.find(x => x >= w * .92) ?? 800, altura = q ? largura : largura * 1.25;
+    const p = this.p, w = this.clientWidth * Math.min(2, devicePixelRatio || 1), q = p.quadrado; if (!w) return vigia.observe(this); if (p.inicio) { p.inicio = false; const n = nomePronto(estavel(p.ap)); temPronto(n).then(s => { if (s && !this.querySelector('img') && this.isConnected) { const i = new Image(); i.alt = ''; i.src = `retrato3d/prontos/${n}.webp`; this.prepend(i); } }); } const largura = p.rapido ? 260 : TAM.find(x => x >= w * .92) ?? 800, altura = q ? largura : largura * 1.25;
     pedir(this, p, { vista: p.vista ?? 'busto', largura, altura, amostras: p.rapido || q ? 8 : largura < 300 ? 14 : 26, fios: q ? .25 : p.rapido ? .35 : 1 }, p.prio ?? 1);
   }
   // troca o pedido sem apagar o quadro atual: usado pelo editor enquanto os controles mexem
@@ -57,7 +57,7 @@ class Quadro extends HTMLElement {
     if (this.espera !== chave) return; let i = this.querySelector('img'); const novo = !i; if (novo) { this.querySelector('.vetor')?.remove(); i = new Image(); i.alt = ''; i.decoding = 'async'; this.prepend(i); } i.src = u; this.classList.add('pronto');
     if (this.p.rapido) { clearTimeout(this.fina); this.fina = setTimeout(() => { if (this.isConnected) { this.p = { ...this.p, rapido: false }; this.comecar(); } }, 260); }
   }
-  async desenhoVetorial() { const p = this.p, { desenhar } = await import('/motor/retrato/svg.mjs'); this.querySelector('img,.vetor')?.remove(); this.insertAdjacentHTML('afterbegin', `<span class="vetor">${desenhar(p.ap, { simples: p.quadrado, vista: p.vista, rotulo: '' })}</span>`); }
+  async desenhoVetorial() { const p = this.p, { desenhar } = await import('../motor/retrato/svg.mjs'); this.querySelector('img,.vetor')?.remove(); this.insertAdjacentHTML('afterbegin', `<span class="vetor">${desenhar(p.ap, { simples: p.quadrado, vista: p.vista, rotulo: '' })}</span>`); }
 }
 customElements.define('retrato-3d', Quadro);
 const limpa = s => String(s ?? '').replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`), sobre = p => p.moldura || (p.estado && p.estado !== 'vivo') ? `<span class="sobre">${sobreposicao(p)}</span>` : '';

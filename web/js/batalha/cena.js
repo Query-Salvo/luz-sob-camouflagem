@@ -3,7 +3,7 @@
 // uma por soldado. De longe, cada soldado vira um ponto e a unidade vira um bloco; de perto, os pontos viram peças em pé.
 // Eixos: x para leste, y para o sul, z para cima; 1 = uma casa (100 m). Não conhece as regras: recebe o que desenhar.
 import { SOL } from '../glsl.js';
-import { TERRENOS, METROS } from '/motor/batalha/campo.mjs';
+import { TERRENOS, METROS } from '../../motor/batalha/campo.mjs';
 import { MALHAS, PALETA, plantar, obras } from './cenario.js';
 
 export const VERT = 1.2 / METROS;                                         // altura: metros para casas, com 20% de exagero

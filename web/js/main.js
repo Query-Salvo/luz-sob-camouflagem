@@ -1,5 +1,7 @@
 // Liga tudo: busca os dados, ouve o servidor, controla câmera e quadros.
-import { prepararRegras, economia } from '/motor/economia.mjs';
+import { api, aoVivo, arquivo } from './api.js';
+import { LOCAL } from './modo.js';
+import { prepararRegras, economia } from '../motor/economia.mjs';
 import { criarDesenho } from './desenho.js';
 import { criarCamera } from './camera.js';
 import { criarCamadas } from './camadas.js';
@@ -8,8 +10,8 @@ import { criarTecnologia } from './tecnologia.js';
 import { criarPainel, esc, num } from './painel.js';
 
 const $ = id => document.getElementById(id), tela = $('mapa'), cima = $('cima'), textos = $('textos');
-const operario = new Worker('/js/operario.js'), buscar = u => { const r = window.cedo?.[u]; if (r) { delete cedo[u]; return r; } return fetch(u); };          // o index.html já pede os arquivos da abertura antes de os programas carregarem
-const pega = async u => { const r = await buscar(u); if (!r.ok) throw new Error('O servidor não respondeu: ' + u); return r.json(); };
+const operario = new Worker('js/operario.js' + (LOCAL ? '?local' : '')), buscar = u => { const r = window.cedo?.[u]; if (r) { delete cedo[u]; return r; } return arquivo(u); };          // o index.html já pede os arquivos da abertura antes de os programas carregarem
+const pega = async u => { if (u.startsWith('api/') && !window.cedo?.[u]) { const j = await api(u.slice(4)); if (j?.erro) throw new Error(j.erro); return j; } const r = await buscar(u); if (!r.ok) throw new Error('O servidor não respondeu: ' + u); return r.json(); };
 const calmo = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const guarda = (k, v) => { try { if (v === undefined) return JSON.parse(localStorage.getItem('lsc.' + k)); localStorage.setItem('lsc.' + k, JSON.stringify(v)); } catch { return null; } };
 
@@ -21,7 +23,7 @@ const jogo = {
   get eco() { return this._eco ??= economia(this.base, this.estado); },
   camera: criarCamera(),
   async mandar(rota, corpo) {
-    try { const r = await fetch('/api/' + rota, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corpo) }), j = await r.json(); if (j.erro) avisar(j.erro); return j; }
+    try { const j = await api(rota, corpo ?? {}); if (j.erro) avisar(j.erro); return j; }
     catch { avisar('Sem conexão com o servidor. Confira se ele está aberto.'); return { erro: true }; }
   },
   ordenar(tipo, dados) { return this.mandar('ordens', { faccao: this.eu, tipo, dados }); },
@@ -52,7 +54,7 @@ function topo() {
 function diario() {
   let t = 0; $('diario').innerHTML = jogo.eventos.length ? jogo.eventos.slice(0, 150).map(e => { const cab = e.turno !== t ? `<h4>Turno ${t = e.turno}</h4>` : ''; return `${cab}<button class="${e.faccao_id === jogo.eu ? 'meu ' : ''}${e.tipo === 'alerta' || e.tipo === 'recusada' ? 'alerta' : ''}" data-p="${+(e.dados?.provincia ?? 0)}" ${e.tipo === 'tecnologia' ? `data-t="${esc(e.dados.tecnologia)}"` : ''} ${e.dados?.personagem ? `data-r="${+e.dados.personagem}"` : ''}>${esc(e.texto)}</button>`; }).join('') : '<p class="sub">Nada aconteceu ainda. Dê suas ordens e passe o turno.</p>';
 }
-async function recarregar() { const e = await pega('/api/estado'); jogo.estado = e; jogo.T = e.tabelas; jogo.eventos = e.eventos; jogo.historico = e.historico; jogo.renovar(); if (camadas) { politica(); pintar(700); tudo(); } }
+async function recarregar() { const e = await pega('api/estado'); jogo.estado = e; jogo.T = e.tabelas; jogo.eventos = e.eventos; jogo.historico = e.historico; jogo.renovar(); if (camadas) { politica(); pintar(700); tudo(); } }
 function tudo() { if (jogo.exercito && !jogo.T.exercito[jogo.exercito]) jogo.exercito = 0; topo(); diario(); legenda(); painel.mostrar(); arvore.mostrar(); }
 // Cada mensagem traz só o que mudou. Se faltar alguma, busca tudo de novo.
 async function chegou(m) {
@@ -98,7 +100,7 @@ function controles() {
   });
   $('modos').innerHTML = MODOS.map((m, i) => `<button data-id="${m.id}" title="Tecla ${i + 1}">${m.nome}</button>`).join(''); $('modos').onclick = e => e.target.dataset.id && trocarModo(e.target.dataset.id);
   const NV = { nomes: 'Nomes', exercitos: 'Exércitos', grupo: 'Exércitos em grupo', caravanas: 'Caravanas', nuvens: 'Nuvens', cid3d: 'Cidades em 3D', est3d: 'Estradas em 3D', arvores: 'Árvores', tres: 'Visão em 3D', animar: 'Água e animações' };
-  $('camadas').innerHTML = Object.entries(NV).map(([k, v]) => `<label><input type="checkbox" data-k="${k}" ${jogo.ver[k] ? 'checked' : ''}> ${v}</label>`).join('') + '<a href="/unidades.html" target="_blank">Ver todas as unidades em 3D</a><br><a href="/batalha.html" target="_blank">Testar batalha campal</a>'; $('camadas').onchange = e => { jogo.ver[e.target.dataset.k] = e.target.checked; C.tres = jogo.ver.tres; guarda('ver', jogo.ver); };
+  $('camadas').innerHTML = Object.entries(NV).map(([k, v]) => `<label><input type="checkbox" data-k="${k}" ${jogo.ver[k] ? 'checked' : ''}> ${v}</label>`).join('') + '<a href="unidades.html" target="_blank">Ver todas as unidades em 3D</a><br><a href="batalha.html" target="_blank">Testar batalha campal</a>'; $('camadas').onchange = e => { jogo.ver[e.target.dataset.k] = e.target.checked; C.tres = jogo.ver.tres; guarda('ver', jogo.ver); };
   const caixas = [...document.querySelectorAll('#lado details')], estreito = matchMedia('(max-width: 820px)'), fecha = menos => { if (estreito.matches) for (const d of caixas) if (d !== menos) d.open = false; };       // na tela estreita a legenda e as camadas viram menus: um aberto por vez
   fecha(); estreito.onchange = () => { if (estreito.matches) fecha(); else caixas[0].open = true; }; for (const d of caixas) d.addEventListener('toggle', () => d.open && fecha(d)); tela.addEventListener('pointerdown', () => fecha());
   const opcoes = npc => jogo.lista('faccao').filter(f => !!f.npc === npc).sort((a, b) => npc ? a.nome.localeCompare(b.nome, 'pt-BR') : a.id - b.id).map(f => `<option value="${f.id}">${esc(f.nome)}</option>`).join(''), dosNpcs = opcoes(true);
@@ -132,7 +134,7 @@ function quadro(t) {
   camadas.quadro(t, jogo.ver.animar ? dt : 0);
 }
 try {
-  let regras; [info, regras] = await Promise.all([pega('/mapa/mapa.json'), pega('/api/regras')]); jogo.base = prepararRegras(regras); await recarregar();
+  let regras; [info, regras] = await Promise.all([pega('mapa/mapa.json'), pega('api/regras')]); jogo.base = prepararRegras(regras); await recarregar();
   jogo.porArea = Object.values(jogo.base.prov).sort((a, b) => b.raio - a.raio); const eu = guarda('eu'); if (jogo.T.faccao[eu]) jogo.eu = eu;
   C.tres = jogo.ver.tres; medir(); addEventListener('resize', medir); // enquadra a terra no espaço livre entre os painéis
   const largo = C.l > 820, esq = largo ? 216 : 0, dir = largo ? 350 : 0, alt = largo ? C.a - 80 : C.a * .5; C.zoom = Math.min((C.l - esq - dir) / 1830, alt / 1500); C.cx = 1000 + (dir - esq) / 2 / C.zoom; C.cy = 860 - (largo ? 38 : -C.a * .06) / C.zoom; limites();
@@ -142,5 +144,5 @@ try {
   // os retratos entram depois do mapa, para não atrasar a abertura
   const trazer = import('./retratos.js').then(async m => { retratos = jogo.retratos = m.criarRetratos($('retratos'), jogo); await retratos.pronto; painel.mostrar(); }); trazer.catch(console.error); jogo.abrirRetrato = id => trazer.then(() => retratos.abrir(id)); $('abrir-retratos').onclick = () => jogo.abrirRetrato();
   setTimeout(() => desenho.inteiro().catch(console.error), 500);           // as camadas cheias vêm depois, sem travar; o 3D, só no primeiro zoom
-  let fila = Promise.resolve(); new EventSource('/api/aovivo').onmessage = e => { const m = JSON.parse(e.data); fila = fila.then(() => chegou(m)).catch(x => { console.error(x); return recarregar(); }); };
+  let fila = Promise.resolve(); aoVivo(m => { fila = fila.then(() => chegou(m)).catch(x => { console.error(x); return recarregar(); }); });
 } catch (e) { console.error(e); $('carga-texto').textContent = e.message; $('carga-barra').hidden = true; }

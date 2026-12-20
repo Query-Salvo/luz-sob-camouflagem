@@ -1,5 +1,5 @@
 // Trajes: panos, armaduras, coroas, chapéus, joias e partes das espécies, moldados sobre o corpo de cada personagem.
-import { opcao, sorte } from '/motor/retrato/dna.mjs';
+import { opcao, sorte } from '../../motor/retrato/dna.mjs';
 import { CC, CT, suave, lim, modelo, chapeuOriental } from './corpo.js';
 import { nor, som, esc, mis, cruz, curva, tufos } from './pelos.js';
 import { ROUPAS, CABECAS } from './modelos.js';

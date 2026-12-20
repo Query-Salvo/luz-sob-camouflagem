@@ -1,9 +1,10 @@
 // Batalha campal: liga as regras (motor/batalha), a cena em 3D, os painéis e o adversário. Não conversa com a partida salva, só lê facções e governantes.
-import { TROPAS, NOMES, ARMAS, CLASSES, QUALIDADE, COESAO, tem, art, montado, classe } from '/motor/batalha/tropas.mjs';
-import { TERRENOS, DX, DY } from '/motor/batalha/campo.mjs';
-import * as R from '/motor/batalha/regras.mjs';
-import { montar, naZonaDe } from '/motor/batalha/montar.mjs';
-import { pensar } from '/motor/batalha/ia.mjs';
+import { api } from '../api.js';
+import { TROPAS, NOMES, ARMAS, CLASSES, QUALIDADE, COESAO, tem, art, montado, classe } from '../../motor/batalha/tropas.mjs';
+import { TERRENOS, DX, DY } from '../../motor/batalha/campo.mjs';
+import * as R from '../../motor/batalha/regras.mjs';
+import { montar, naZonaDe } from '../../motor/batalha/montar.mjs';
+import { pensar } from '../../motor/batalha/ia.mjs';
 import { UNIDADES } from '../unidades.js';
 import { criarCena } from './cena.js';
 import { criarTeatro } from './teatro.js';
@@ -16,7 +17,7 @@ const pct = x => `${Math.round(x * 100)}%`, minhaVez = () => E && !E.fim && E.ve
 let avisoT; const avisar = t => { const a = $('aviso'); a.textContent = t; a.hidden = false; clearTimeout(avisoT); avisoT = setTimeout(() => { a.hidden = true; }, 3200); };
 
 // ---------- começo
-const est = await fetch('/api/estado').then(r => r.json()).catch(() => null), facoes = est ? Object.values(est.tabelas.faccao).sort((a, b) => a.npc - b.npc || a.id - b.id) : [{ id: 1, nome: 'Exército azul', cor: '#3f6fb0' }, { id: 2, nome: 'Exército vermelho', cor: '#a8202c' }];
+const est = await api('estado').then(e => e?.erro ? null : e).catch(() => null), facoes = est ? Object.values(est.tabelas.faccao).sort((a, b) => a.npc - b.npc || a.id - b.id) : [{ id: 1, nome: 'Exército azul', cor: '#3f6fb0' }, { id: 2, nome: 'Exército vermelho', cor: '#a8202c' }];
 const personagens = est ? Object.values(est.tabelas.personagem ?? {}).map(p => ({ ...p, ap: typeof p.aparencia === 'string' ? JSON.parse(p.aparencia) : p.aparencia })) : [];
 const montagem = criarMontagem($('montagem'), { facoes, personagens, comecar }); $('montagem').addEventListener('cancel', e => { if (!E) e.preventDefault(); }); montarRegras($('regras'));
 // cores parecidas demais confundem os dois exércitos: o inimigo muda para outra

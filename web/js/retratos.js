@@ -1,10 +1,11 @@
 // Retratos: galeria dos personagens e editor de aparência. O desenho e as regras vêm de /motor/retrato; aqui fica só a tela.
-import { ABAS, aleatorizar, CAMPO, CAMPOS, completar, faixaEtaria, idadeVisual, opcoes, quantosModelos, REGRAS } from '/motor/retrato/dna.mjs';
-import { verComIdade } from '/motor/retrato/idade.mjs';
+import { api } from './api.js';
+import { ABAS, aleatorizar, CAMPO, CAMPOS, completar, faixaEtaria, idadeVisual, opcoes, quantosModelos, REGRAS } from '../motor/retrato/dna.mjs';
+import { verComIdade } from '../motor/retrato/idade.mjs';
 import { retrato3d, RetratoTridimensional } from './retrato3d.js';
-import { ESTADOS, molduraDoPosto } from '/motor/retrato/cenas.mjs';
-import { chavePintura, pedidoPintura, RetratoPintado } from '/motor/retrato/renderizador.mjs';
-import ESTILO from '/motor/retrato/estilo.json' with { type: 'json' };
+import { ESTADOS, molduraDoPosto } from '../motor/retrato/cenas.mjs';
+import { chavePintura, pedidoPintura, RetratoPintado } from '../motor/retrato/renderizador.mjs';
+import ESTILO from '../motor/retrato/estilo.json' with { type: 'json' };
 import { esc } from './painel.js';
 
 // que pedaço do retrato a miniatura mostra; campo com cor no catálogo vira amostra de cor
@@ -171,7 +172,7 @@ export function criarRetratos(el, jogo) {
     if (!aberta) return; const escreve = /INPUT|TEXTAREA/.test(e.target.tagName) && e.target.type !== 'range', cmd = e.ctrlKey || e.metaKey, k = e.key.toLowerCase();
     if (e.key === 'Escape') { e.stopImmediatePropagation(); $('[data-fechar]').click(); } else if (ed && !escreve && cmd && (k === 'z' || k === 'y')) { e.preventDefault(); if (k === 'y' || e.shiftKey) passo('depois', 'antes'); else passo('antes', 'depois'); }
   }, true);
-  const pronto = fetch('/api/retratos').then(r => r.json()).then(r => { ({ pinturas, pintor, ia } = r); }).catch(() => {});
+  const pronto = api('retratos').then(r => { ({ pinturas, pintor, ia } = r); }).catch(() => {});
   return {
     html, daFaccao, pronto, renderizador: pintado, get aberta() { return aberta; },
     abrir(id) { volta = document.activeElement; aberta = true; el.hidden = false; if (id && T()[id]) editar(+id); else galeria(); $('[data-fechar]').focus(); },

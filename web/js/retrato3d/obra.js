@@ -1,5 +1,5 @@
 // Obra: recebe a aparência (DNA) e entrega o quadro pronto. Roda num worker, fora da linha do mapa.
-import { opcao, sorte } from '/motor/retrato/dna.mjs';
+import { opcao, sorte } from '../../motor/retrato/dna.mjs';
 import { carregarBase, montarCorpo, subdivide, suave, lim } from './corpo.js';
 import { Fios, sorteador, cabelo, mascaraCabelo, barba, sobrancelhas, SOBR, pelagem, serveCabelo } from './pelos.js';
 import { vestir } from './trajes.js';
@@ -18,7 +18,7 @@ function esfera(olhos) { // dois globos oculares
 }
 
 export class Obra {
-  constructor(tela, raiz = '/retrato3d/') { this.at = new Atelier(tela); this.raiz = raiz; }
+  constructor(tela, raiz = new URL('../../retrato3d/', import.meta.url).href) { this.at = new Atelier(tela); this.raiz = raiz; }
   async pronta() { return this.B ??= await (this.vem ??= carregarBase(this.raiz)); }
   async peles(ap, R) {
     const e = R.E.african > .5 ? 'african' : R.E.asian > .45 ? 'asian' : 'caucasian', s = ap.sex === 'feminino' ? 'female' : 'male', i = R.idade, nome = x => this.at.textura(`${this.raiz}pele_${x}_${e}_${s}.webp`);

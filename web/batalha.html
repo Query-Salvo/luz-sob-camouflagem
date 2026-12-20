@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Batalha campal · Luz Sob Camouflagem</title>
-<link rel="icon" href="data:,"><link rel="stylesheet" href="/estilo.css">
+<link rel="icon" href="data:,"><link rel="stylesheet" href="estilo.css">
 <style>
 html, body { background: #201712; } #sobre { pointer-events: none; } #campo { touch-action: none; cursor: default; } #campo.arrasta { cursor: grabbing; }
 .caixa { position: fixed; background: var(--papel); border: 1px solid #3a1512; border-radius: 6px; box-shadow: 0 3px 14px rgba(30, 4, 8, .4); } [hidden] { display: none !important; }
@@ -27,7 +27,7 @@ dialog { border: 1px solid #3a1512; border-radius: 8px; background: var(--papel)
 @media (max-height: 700px) { #registro { height: 130px; } }
 </style></head><body>
 <canvas id="campo" aria-label="Campo de batalha"></canvas><canvas id="sobre" aria-hidden="true"></canvas>
-<header id="volta" class="caixa"><strong>Batalha campal</strong><a href="/">Voltar ao mapa</a></header>
+<header id="volta" class="caixa"><strong>Batalha campal</strong><a href="./">Voltar ao mapa</a></header>
 <section id="placar" class="caixa" aria-live="polite" hidden></section>
 <details id="opcoes" class="caixa" hidden><summary>Opções</summary><div>
   <label>Névoa de guerra <input type="checkbox" id="nevoa" checked></label>
@@ -41,5 +41,5 @@ dialog { border: 1px solid #3a1512; border-radius: 8px; background: var(--papel)
 <section id="alvo" class="caixa" role="dialog" aria-label="Atacar" hidden></section>
 <div id="dicaB" class="caixa" hidden></div><div id="anuncio" class="caixa" role="status" hidden></div><div id="aviso" role="status" hidden></div>
 <dialog id="montagem" aria-labelledby="tit-m"></dialog><dialog id="regras" aria-labelledby="tit-r"></dialog><dialog id="final" aria-labelledby="tit-f"></dialog>
-<script type="module" src="/js/batalha/main.js"></script>
+<script type="module" src="js/batalha/main.js"></script>
 </body></html>

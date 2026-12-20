@@ -4,13 +4,11 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 
+import { REGRAS, ESTADO, diferenca } from '../motor/tabelas.mjs';
+export { REGRAS, ESTADO, diferenca };
+
 const AQUI = dirname(fileURLToPath(import.meta.url));
 export const CAMINHO = process.env.JOGO_DB || join(AQUI, 'jogo.db');
-export const REGRAS = ['bem', 'construcao_tipo', 'receita', 'receita_insumo', 'nivel_construcao', 'nivel_exploracao', 'nivel_prosperidade', 'rank_cidade', 'construcao_fixa', 'regra', 'provincia_base', 'vizinho', 'tecnologia', 'tecnologia_efeito'];
-// Tabela de estado nova? Crie na próxima migração e ponha o nome aqui, depois das que ela referencia.
-// Gravação, atualização ao vivo e "voltar turno" passam a valer para ela sem mais código.
-export const ESTADO = ['faccao', 'entidade', 'primitivo', 'modificador', 'pesquisa', 'tropa', 'provincia', 'cidade', 'construcao', 'obra', 'exercito', 'ordem', 'personagem'];
-
 export function abrir(caminho = CAMINHO) {
   const db = new DatabaseSync(caminho);
   db.exec('PRAGMA foreign_keys = ON; PRAGMA journal_mode = TRUNCATE; PRAGMA busy_timeout = 3000;');
@@ -36,17 +34,6 @@ export function lerEstado(db) {
   if (!p) throw new Error('Banco vazio. Rode antes: npm run semear');
   return { turno: p.turno, revisao: p.revisao, tabelas: Object.fromEntries(ESTADO.map(t => [t, Object.fromEntries(todas(db, t).map(l => [l.id, l]))])) };
 }
-// O que mudou entre dois estados: { tabela: { mudou: [linhas], saiu: [ids] } }
-export function diferenca(antes, depois) {
-  const d = {};
-  for (const t of ESTADO) {
-    const a = antes.tabelas[t], b = depois.tabelas[t], mudou = [], saiu = [];
-    for (const id in b) if (!a[id] || JSON.stringify(a[id]) !== JSON.stringify(b[id])) mudou.push(b[id]);
-    for (const id in a) if (!b[id]) saiu.push(+id);
-    if (mudou.length || saiu.length) d[t] = { mudou, saiu };
-  }
-  return d;
-}
 export function gravar(db, estado, delta) {
   for (const t of [...ESTADO].reverse()) for (const id of delta[t]?.saiu ?? []) db.prepare(`DELETE FROM ${t} WHERE id = ?`).run(id);
   for (const t of ESTADO) {
@@ -70,3 +57,4 @@ export function lerFoto(db, turno) { const f = db.prepare('SELECT estado FROM fo
 // aparência de um personagem em cada turno guardado: [{ turno, aparencia }]
 export const aparenciasAntigas = (db, id) => db.prepare('SELECT turno, json_extract(estado, ?) aparencia FROM foto_turno ORDER BY turno').all(`$.personagem."${+id}".aparencia`).filter(l => l.aparencia).map(l => ({ turno: l.turno, aparencia: JSON.parse(l.aparencia) }));
 export function esquecerDesde(db, turno) { for (const t of ['foto_turno', 'historico', 'evento']) db.prepare(`DELETE FROM ${t} WHERE turno >= ?`).run(turno); }
+export function mudarRegra(db, chave, valor) { db.prepare('UPDATE regra SET valor = ? WHERE chave = ?').run(valor, chave); }

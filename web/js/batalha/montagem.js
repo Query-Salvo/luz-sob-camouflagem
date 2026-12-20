@@ -1,8 +1,8 @@
 // As janelas da batalha: montagem dos dois exércitos, regras e balanço final.
-import { TROPAS, CLASSES, NOMES, ARMAS } from '/motor/batalha/tropas.mjs';
-import { TERRENOS, CAMPOS } from '/motor/batalha/campo.mjs';
-import { EXERCITOS, TAMANHOS, TIPOS, DISTANCIAS, custoDe, recrutar } from '/motor/batalha/montar.mjs';
-import { perdas } from '/motor/batalha/regras.mjs';
+import { TROPAS, CLASSES, NOMES, ARMAS } from '../../motor/batalha/tropas.mjs';
+import { TERRENOS, CAMPOS } from '../../motor/batalha/campo.mjs';
+import { EXERCITOS, TAMANHOS, TIPOS, DISTANCIAS, custoDe, recrutar } from '../../motor/batalha/montar.mjs';
+import { perdas } from '../../motor/batalha/regras.mjs';
 import { UNIDADES } from '../unidades.js';
 import { retrato3d } from '../retrato3d.js';
 

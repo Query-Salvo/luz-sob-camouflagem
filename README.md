@@ -2,7 +2,14 @@
 
 Protótipo local do Luz Sob Camouflagem. Só precisa do Node 24; não instala nenhum pacote.
 
-## Para testar (primeira vez)
+## Jogar pelo link (site)
+https://query-salvo.github.io/luz-sob-camouflagem/ abre o jogo direto no navegador, sem instalar nada. Cada pessoa joga a própria partida, que fica salva no navegador dela (some se ela limpar os dados do site). A pintura de retratos por IA só funciona no computador.
+
+Para atualizar o site depois de mudar o jogo: `npm run publicar -- --enviar`. O script monta uma partida nova no turno 1 (a sua `banco/jogo.db` não vai junto) e manda tudo para o ramo `gh-pages`. Em um ou dois minutos o link mostra a versão nova. Se a partida inicial mudou, quem já jogava começa de novo.
+
+Como funciona: as páginas falam com a partida por `web/js/api.js`. No computador ele pede ao servidor; no site (`web/js/modo.js` com `LOCAL = true`) roda `motor/partida.mjs` no próprio navegador, com o banco de `web/js/local/banco.js` (IndexedDB).
+
+## Para testar no computador (primeira vez)
 1. Instale o **Node.js 24 ou mais novo** em https://nodejs.org (a versão "LTS" serve; é só avançar no instalador).
 2. Baixe este projeto: no GitHub, botão verde **Code** → **Download ZIP**, e descompacte numa pasta. Quem usa git pode fazer `git clone`.
 3. Dê dois cliques em `iniciar.cmd`. Na primeira vez ele cria a partida no turno 1; depois abre o jogo no navegador em http://localhost:4810.

@@ -10,6 +10,6 @@ main { position: relative; min-width: 0; } canvas { position: absolute; inset: 0
 #barra > * { background: var(--papel); border: 1px solid var(--linha); border-radius: 6px; padding: 8px 12px; font: inherit; color: inherit; } #barra button { cursor: pointer; } #barra button[aria-pressed=true] { background: var(--vinho); border-color: var(--vinho); color: #fff; }
 @media (max-width: 720px) { body { grid-template: 58vh 42vh / 1fr; } main { order: -1; } aside { border-right: 0; border-top: 1px solid var(--linha); } #ficha h3 { font-size: 20px; } }
 </style></head><body>
-<aside><h1>Unidades em 3D</h1><p>Arraste para girar, role para aproximar. <a href="/">Voltar ao mapa</a></p><div id="lista"></div></aside>
+<aside><h1>Unidades em 3D</h1><p>Arraste para girar, role para aproximar. <a href="./">Voltar ao mapa</a></p><div id="lista"></div></aside>
 <main><canvas id="tela"></canvas><div id="ficha" aria-live="polite"></div><div id="barra"><button id="um">Soldado</button><button id="varios">Grupo</button><button id="anda">Marchar</button><label>Cor de <select id="cor"></select></label></div></main>
-<script type="module" src="/js/galeria.js"></script></body></html>
+<script type="module" src="js/galeria.js"></script></body></html>

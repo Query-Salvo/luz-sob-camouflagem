@@ -120,7 +120,7 @@ export async function criarDesenho(tela, info, progresso, jogo, buscar, operario
   const B = gl.UNSIGNED_BYTE, CAMADA = { ids: ['uIds', gl.R16UI, gl.RED_INTEGER, gl.UNSIGNED_SHORT, '', 2], dist: ['uDist', gl.R8, gl.RED, B, '', 1], costa: ['uCosta', gl.R8, gl.RED, B, 'l', 1], rio: ['uRio', gl.R8, gl.RED, B, 'm', 1], fluxo: ['uFluxo', gl.RG8, gl.RG, B, 'l', 2], relevo: ['uRelevo', gl.RGBA8, gl.RGBA, B, 'm', 4], terreno: ['uTerreno', gl.RGBA8, gl.RGBA, B, 'm', 4] };
   const nomes = Object.keys(info.leves); let prontas = 0;
   const bruto = Object.fromEntries(await Promise.all(nomes.map(async n => {
-    const r = await buscar('/mapa/' + info.leves[n].arquivo); if (!r.ok) throw new Error('Faltou a camada ' + n);
+    const r = await buscar('mapa/' + info.leves[n].arquivo); if (!r.ok) throw new Error('Faltou a camada ' + n);
     const b = await r.arrayBuffer(); progresso(++prontas / nomes.length); return [n, b];
   })));
   let ids = new Uint16Array(bruto.ids), L = info.leves.ids.l, A = info.leves.ids.a; const LP = info.provincias + 8;

@@ -1,5 +1,5 @@
 // Oficina: o worker que pinta os retratos, um por vez, sem tocar na linha do mapa.
-import { completar } from '/motor/retrato/dna.mjs';
+import { completar } from '../../motor/retrato/dna.mjs';
 import { Obra } from './obra.js';
 
 const tela = new OffscreenCanvas(8, 8); let obra, fila = Promise.resolve();
