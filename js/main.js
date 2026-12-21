@@ -74,7 +74,7 @@ function topo() {
   const bloco = (r, v, k = '', x = '') => `<div class="${x}"><span>${r}</span><b class="${k}">${v}</b></div>`;
   $('cofre').innerHTML = bloco('Tesouro', num(f.tesouro), f.tesouro < 0 ? 'ruim' : '') + bloco('Lucro por turno', (e.lucro >= 0 ? '+' : '−') + num(Math.abs(e.lucro)), e.lucro >= 0 ? 'bom' : 'ruim') + (gasto ? bloco('Em ordens', '−' + num(gasto)) : '') + bloco('População', num(e.populacao), '', 'extra') + bloco('Reservas', num(e.reservas), '', 'extra');
 }
-const imp = e => ['diplomacia', 'batalha', 'cerco', 'alerta', 'recusada'].includes(e.tipo) ? 0 : e.faccao_id === jogo.eu ? 1 : 2, porImportancia = (a, b) => b.turno - a.turno || imp(a) - imp(b);
+const imp = e => ['sucessao', 'diplomacia', 'batalha', 'cerco', 'alerta', 'recusada'].includes(e.tipo) ? 0 : e.faccao_id === jogo.eu ? 1 : 2, porImportancia = (a, b) => b.turno - a.turno || imp(a) - imp(b);
 function diario() {
   // em cada turno, primeiro a diplomacia e os alertas, depois o que é da facção em jogo, depois o resto
   const outra = e => e.dados?.faccoes?.find(f => f !== jogo.eu) ?? 0;

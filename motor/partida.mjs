@@ -9,6 +9,7 @@ import { linhaPersonagem } from './personagem.mjs';
 import { limpar, REGRAS, validar } from './retrato/dna.mjs';
 import { applyEvent } from './retrato/idade.mjs';
 import { generateAppearanceFromBio } from './retrato/ficha.mjs';
+import { familiaInicial, senhores, faltaGerar } from './familia.mjs';
 
 export function abrirPartida(db, avisar = () => {}, { B, catalogosEmDia = () => {}, ia = { temIA: () => false, lerFicha: null } } = {}) {
   const regras = B.lerRegras(db), base = prepararRegras(structuredClone(regras)); let estado = B.lerEstado(db);
@@ -18,6 +19,8 @@ export function abrirPartida(db, avisar = () => {}, { B, catalogosEmDia = () => 
     estado = novo;                                             // só troca a memória depois que o banco confirmou
     const msg = { revisao: novo.revisao, turno: novo.turno, delta, eventos: evs, historico, voltou: !!antes, ...(regra && { regra }) }; avisar(msg); return msg;
   }
+  // partida sem famílias (criada antes delas): gera cônjuges, filhos e irmãos dos governantes agora, sem passar turno
+  { const novo = structuredClone(estado); if (faltaGerar(novo.tabelas)) { const c = contexto(base, novo); familiaInicial(c); senhores(c); aplicar(novo); } }
   const pendentes = f => Object.values(estado.tabelas.ordem).filter(o => o.situacao === 'pendente' && o.faccao_id === f).sort((a, b) => a.id - b.id);
   const linhaOrdem = (o, r) => ({ faccao_id: o.faccao_id, turno: estado.turno, tipo: o.tipo, dados: JSON.stringify(o.dados), descricao: r.descricao, custo: r.custo, situacao: 'pendente', resposta: null });
   // ---------- personagens e retratos

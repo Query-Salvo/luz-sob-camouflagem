@@ -106,3 +106,16 @@ button.link { background: none; border: 0; padding: 0; color: inherit; font: inh
 #relacoes { font-size: 12px; max-height: 40vh; overflow: auto; } #relacoes h4 { margin: 8px 0 2px; font: 600 12px var(--serif); } #relacoes ul { margin: 0; padding-left: 16px; } #relacoes p { margin: 6px 0; }
 .acoes { display: flex; flex-wrap: wrap; gap: 4px; margin: 5px 0; } .acoes button { font-size: 12px; padding: 3px 7px; }
 .rel-guerra { border-left: 4px solid #b3262e; } .rel-vassalagem { border-left: 4px solid #5b3585; } .rel-alianca { border-left: 4px solid #3f8f4e; } .rel-defensiva { border-left: 4px solid #93c47d; } .rel-rival { border-left: 4px solid #e08a3a; } .rel-comercio { border-left: 4px solid #4f86c4; } .rel-proposta { border-left: 4px dashed #8b7a66; }
+/* árvore da família e lista de personagens (painel da facção) */
+details.arvore, details.personagens { margin: 8px 0; }
+details.arvore > summary, details.personagens > summary { cursor: pointer; font-weight: bold; padding: 4px 0; }
+.arvore ul { list-style: none; margin: 0; padding-left: 14px; border-left: 1px solid #b59a72; }
+.arvore > ul { border-left: none; padding-left: 0; }
+.arvore li { margin: 3px 0; position: relative; }
+.arvore ul ul > li::before { content: ''; position: absolute; left: -14px; top: 0.8em; width: 10px; border-top: 1px solid #b59a72; }
+.arvore .arv-p { font: inherit; font-size: 12px; padding: 1px 6px; border: 1px solid #b59a72; background: #f6ecd6; border-radius: 3px; cursor: pointer; }
+.arvore .arv-p small { margin-left: 4px; opacity: .7; }
+.arvore .arv-p.gov { border-color: #7a1f12; background: #f3d9a6; font-weight: bold; }
+.arvore .arv-p.morto { opacity: .55; text-decoration: none; }
+.arvore .arv-x { color: #7a1f12; }
+.personagens h4 { margin: 8px 0 2px; }

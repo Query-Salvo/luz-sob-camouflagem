@@ -2,7 +2,7 @@
 // A reputação já barateia toda a diplomacia (× (1 − reputação)); abaixo de NPC_RECUSA os NPCs recusam aliança e comércio.
 // Todos os números são proposta.
 export const REP = { MIN: -0.5, MAX: 0.5, VOLTA: 0.05, NPC_RECUSA: -0.1,
-  GUERRA: -0.05, GUERRA_RIVAL: -0.02, GUERRA_CB: -0.01, SUBMISSAO: -0.03, PRESENTE: 0.01, PRESENTE_MAX: 3, TRAI_SUSERANO: -0.1, ROMPER: { alianca: -0.05, defensiva: -0.03, comercio: -0.01, vassalagem: 0.02 },
+  GUERRA: -0.05, GUERRA_RIVAL: -0.02, GUERRA_CB: -0.01, SUBMISSAO: -0.03, PRESENTE: 0.01, PRESENTE_MAX: 3, TRAI_SUSERANO: -0.1, GUERRA_PARENTE: -0.03, CASAMENTO: 0.01, ROMPER: { alianca: -0.05, defensiva: -0.03, comercio: -0.01, vassalagem: 0.02 },
   CONQUISTA: -0.01, ACORDO: 0.005 };
 const pts = x => Math.round(Math.abs(x) * 100);
 export function mudar(c, f, d, motivo) {
