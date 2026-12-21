@@ -247,7 +247,13 @@ Depois disso o turno avança, e o histórico guarda população, tesouro, rendim
 
 **Efeitos:**
 - **Bônus (182):** entram nas contas assim que a pesquisa termina. Exemplos: taxa, centralização, estabilidade, vassalagem, disciplina, marcha e levies.
-- **Liberações (37):** destravam unidades, navios, tratados e casus belli. Podem ser pesquisadas, mas **ainda não destravam nada**, porque esses sistemas não existem.
+- **Liberações (37):** só **acrescentam** coisas novas; nada do que já existe fica travado. Já funcionam:
+  - **Tropas especiais** (Militar): Alabardeiros, Rodeleiros, Zweihänders, Piqueiros, Piqueiros pesados, Arqueiros, Arqueiros longos, Besteiros, Homens de armas e Gendarmes aparecem em "Recrutar" quando a tecnologia é concluída. Custo, manutenção e força = os da tropa-base da ficha (infantaria leve ou pesada, cavalaria pesada) × o valor da unidade na batalha campal por homem, dividido pelo da tropa-base (por exemplo, Gendarmes ×1,61 da cavalaria pesada). Proposta, em `motor/unidades.mjs`.
+  - **Casus belli** (Diplomacia): Disputa fronteiriça (fazem fronteira), Diferença cultural (capitais de culturas diferentes) e Direito de conquista (qualquer alvo). Com casus belli, declarar guerra custa 1 ponto de reputação em vez de 5. O painel da outra facção diz qual vale.
+  - **Presentes diplomáticos:** ouro do seu tesouro para outra facção; cada 5% da renda de um turno dela vale 1 ponto de reputação, até 3 por presente.
+  - **Anexatio:** anexa um vassalo de domínio ao núcleo por população × 0,5. As províncias deixam de pagar tributo e custo de vassalagem e passam a pagar imposto e contar nas levas.
+  - **Demanda por submissão:** novo termo de paz, que faz o derrotado virar vassalo da sua facção. Pede vantagem 4 (província ocupada vale 1, capital 3) e custa 3 pontos de reputação. O NPC aceita com essa desvantagem.
+  - **Ainda sem efeito**, porque o sistema não existe: navios (Naval), Embargo, Carta de corso, Estado pirata, Tratados, Estados clientes, Ligas defensivas, Tratado de livre comércio, casus belli religioso e de purificação (não há religião no jogo), Feiticeiro, Aberração monstruosa e Astrólogo. "Cavalaria leve" e "Sargentaria" liberam o que todos já têm.
 - **Pendentes (5):** ainda sem regra (por exemplo, o fator de manpower, cuja escala na árvore não bate com a das fichas).
 
 As tecnologias que a facção já tinha no começo não somam bônus de novo, porque já estão nos números da ficha.
@@ -471,7 +477,7 @@ As perdas de cada lado são pesadas pelo valor (pontos) das unidades em fuga ou 
 - **Guerra:** a batalha no mapa é automática; a batalha campal ainda não está ligada a ela. Não há generais, embarque, cansaço de guerra nem indenização em dinheiro. Os NPCs movem exércitos e propõem a paz, mas não declaram guerra.
 - **Eventos e marinha.**
 - **Porto e acesso a mercado** das construções fixas.
-- **Liberações da árvore de tecnologia** (seção 8).
+- **Liberações da árvore** que dependem de navios, religião, pirataria ou ministros (seção 8).
 - **Prosperidade dinâmica.**
 - **Inteligência artificial:** "Outras facções agem" só dá ordens simples de teste.
 - **Comércio entre facções:** a importação usa preço fixo com 25% a mais.
@@ -492,6 +498,8 @@ Para quem edita o jogo (pasta `jogo/`):
 | Combate, cerco e ocupação | `motor/guerra.mjs` |
 | Construções fixas | `motor/economia.mjs`, constante `FIXA` |
 | Reputação dinâmica | `motor/reputacao.mjs` |
+| Tropas especiais da árvore | `motor/unidades.mjs` |
+| Casus belli e submissão | `motor/diplomacia.mjs` |
 | Estratégia militar dos NPCs | `motor/npc.mjs` |
 | Ordens | `motor/ordens/` (um arquivo por ordem) |
 | Fases do turno | `motor/fases/` e a lista em `motor/turno.mjs` |

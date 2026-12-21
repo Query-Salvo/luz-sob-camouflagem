@@ -1,11 +1,14 @@
 import { temFixa, FIXA } from '../economia.mjs';
-const tropa = (T, f, tipo) => Object.values(T.tropa).find(t => t.faccao_id === f && t.tipo === tipo && t.ramo === 'Terra');
+import { tropaDe, ESPECIAIS, tecFeita } from '../unidades.mjs';
+// tropa da ficha (ramo Terra) ou especial liberada pela tecnologia
+const tropa = (T, f, tipo) => tropaDe(Object.fromEntries(Object.values(T.tropa).filter(t => t.faccao_id === f && t.ramo === 'Terra').map(t => [t.tipo, t])), tipo);
 export default {
   tipo: 'recrutar', nome: 'Recrutar exército',
   validar(c, { provincia, tropa: tp, quantidade: q }, f) {
     const e = c.T.provincia[provincia] && c.entidadeDe(provincia);
     if (!e || e.faccao_id !== f || e.tipo !== 'núcleo' || !c.T.cidade[provincia]) return 'Recrute numa cidade do seu núcleo.';
     if (!tropa(c.T, f, tp)) return 'Tipo de tropa inexistente.';
+    if (ESPECIAIS[tp] && !tecFeita(c.T, f, ESPECIAIS[tp].tec)) return `${tp} exigem a tecnologia ${c.base.tec[ESPECIAIS[tp].tec]?.nome ?? ESPECIAIS[tp].tec}.`;
     if (!Number.isInteger(q) || q < 100) return 'O mínimo é 100 soldados.';
     const r = Math.floor(c.economia()[f].reservas); if (q > r) return `Reservas insuficientes: restam ${r.toLocaleString('pt-BR')} homens.`;
   },

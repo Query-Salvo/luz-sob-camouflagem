@@ -195,3 +195,22 @@ test('reputação: cai ao declarar guerra e romper, volta aos poucos à base, e 
   T().faccao[CAL].reputacao = -0.3; assert.ok(p.ordenar(CAL, 'diplomacia', { acao: 'propor', alvo: K, tipo: 'comercio' }).ok); p.turno();
   assert.ok(!Object.values(T().relacao).some(r => r.tipo === 'comercio' && [r.a, r.b].includes(CAL)), 'NPC recusou');
 });
+test('liberações: tropas especiais, casus belli, presente, anexação e submissão só com a tecnologia', () => {
+  const { p } = nova(), T = () => p.estado.tabelas, G = id('Gharazuk'), cap = T().faccao[CAL].capital_id;
+  const dar = tec => p.estado.tabelas.pesquisa[9e6 + tec.length + Object.keys(T().pesquisa).length] = { id: 9e6 + Object.keys(T().pesquisa).length, faccao_id: CAL, tecnologia_id: tec, situacao: 'concluída', turnos_restantes: 0, origem: 'teste' };
+  assert.match(p.ordenar(CAL, 'recrutar', { provincia: cap, tropa: 'Gendarmes', quantidade: 500 }).erro, /Gendarmes/);
+  assert.match(p.ordenar(CAL, 'presente', { alvo: G, valor: 50000 }).erro, /tecnologia/);
+  const vas = Object.values(T().entidade).find(e => e.faccao_id === CAL && e.tipo === 'vassalo'); assert.match(p.ordenar(CAL, 'anexar', { entidade: vas.id }).erro, /Anexatio/);
+  for (const t of ['MIL-36', 'DIP-23', 'DIP-18', 'DIP-04', 'DIP-17']) dar(t);
+  const r = p.ordenar(CAL, 'recrutar', { provincia: cap, tropa: 'Gendarmes', quantidade: 500 }); assert.ok(r.ok && r.custo > 0, r.erro);
+  const tes = T().faccao[G].tesouro, rep0 = T().faccao[CAL].reputacao; assert.ok(p.ordenar(CAL, 'presente', { alvo: G, valor: 200000 }).ok);
+  const nv = Object.values(T().provincia).filter(x => x.entidade_id === vas.id).length; assert.ok(p.ordenar(CAL, 'anexar', { entidade: vas.id }).ok);
+  assert.ok(p.ordenar(CAL, 'diplomacia', { acao: 'declarar', alvo: G, tipo: 'guerra' }).ok); p.turno();
+  assert.ok(Object.values(T().exercito).some(x => x.faccao_id === CAL && x.tipo === 'Gendarmes'));
+  assert.ok(T().faccao[G].tesouro > tes, 'presente chegou'); assert.ok(!T().entidade[vas.id] && nv > 0, 'vassalo anexado');
+  assert.ok(T().faccao[CAL].reputacao > rep0 - 0.05, 'casus belli e presente amortecem a queda');
+  // submissão: com vantagem 4 (capital + 1 província ocupadas)
+  const deG = Object.values(T().provincia).filter(x => T().entidade[x.entidade_id]?.faccao_id === G); for (const x of [T().provincia[T().faccao[G].capital_id], deG.find(x => x.id !== T().faccao[G].capital_id)]) x.ocupante = CAL;
+  assert.ok(p.ordenar(CAL, 'diplomacia', { acao: 'propor', alvo: G, tipo: 'paz', termos: 'submissao' }).ok); p.turno();
+  assert.ok(Object.values(T().relacao).some(r => r.tipo === 'vassalagem' && r.situacao === 'ativa' && r.a === G && r.b === CAL), 'Gharazuk virou vassalo');
+});

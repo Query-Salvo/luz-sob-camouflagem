@@ -35,7 +35,6 @@ export function lerEstado(db) {
   return { turno: p.turno, revisao: p.revisao, tabelas: Object.fromEntries(ESTADO.map(t => [t, Object.fromEntries(todas(db, t).map(l => [l.id, l]))])) };
 }
 export function gravar(db, estado, delta) {
-  for (const t of [...ESTADO].reverse()) for (const id of delta[t]?.saiu ?? []) db.prepare(`DELETE FROM ${t} WHERE id = ?`).run(id);
   for (const t of ESTADO) {
     const ls = delta[t]?.mudou; if (!ls?.length) continue;
     // linhas de fotos antigas podem não ter colunas novas: cada formato de linha tem seu comando, e a coluna que falta fica com o padrão do banco
@@ -46,6 +45,8 @@ export function gravar(db, estado, delta) {
       qs.get(k).run(...c.map(k => l[k]));
     }
   }
+  // apaga depois de gravar: quem apontava para a linha apagada (províncias de um vassalo anexado) já foi mudado
+  for (const t of [...ESTADO].reverse()) for (const id of delta[t]?.saiu ?? []) db.prepare(`DELETE FROM ${t} WHERE id = ?`).run(id);
   db.prepare('UPDATE partida SET turno = ?, revisao = ?').run(estado.turno, estado.revisao);
 }
 export function anotar(db, eventos) {
