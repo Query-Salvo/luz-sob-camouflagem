@@ -208,15 +208,16 @@ Ao passar o turno, as fases rodam nesta ordem:
 
 1. **Ordens:** executa a fila de cada facção e desconta os custos.
 2. **Diplomacia:** as facções NPC respondem às propostas; propostas sem resposta há 3 turnos caducam.
-3. **Movimento:** os exércitos andam pela rota. Quem entra numa província com exército inimigo para ali.
-4. **Combate:** exércitos de facções em guerra na mesma província lutam (seção 10B).
-5. **Cerco:** exército parado em terra inimiga sem defensores avança o cerco e, ao completar, ocupa a província.
-6. **Obras:** as obras que terminam ficam prontas (exploração, construção, melhoria).
-7. **Pesquisa:** as pesquisas que terminam aplicam seus bônus.
-8. **Tesouro:** calcula as contas (seção 5) e soma o lucro ao tesouro.
-9. **População:** cada província cresce (seção 9).
-10. **Idade:** os personagens envelhecem.
-11. **Validade:** bônus temporários perdem um turno e somem quando acabam.
+3. **Estratégia dos NPCs:** os NPCs em guerra decidem convocar, defender ou atacar (seção 10B).
+4. **Movimento:** os exércitos andam pela rota. Quem entra numa província com exército inimigo para ali.
+5. **Combate:** exércitos de facções em guerra na mesma província lutam (seção 10B).
+6. **Cerco:** exército parado em terra inimiga sem defensores avança o cerco e, ao completar, ocupa a província.
+7. **Obras:** as obras que terminam ficam prontas (exploração, construção, melhoria).
+8. **Pesquisa:** as pesquisas que terminam aplicam seus bônus.
+9. **Tesouro:** calcula as contas (seção 5) e soma o lucro ao tesouro.
+10. **População:** cada província cresce (seção 9).
+11. **Idade:** os personagens envelhecem.
+12. **Validade:** bônus temporários perdem um turno e somem quando acabam.
 
 Depois disso o turno avança, e o histórico guarda população, tesouro, rendimentos, gastos e lucro de cada facção.
 
@@ -332,7 +333,13 @@ Cada par de facções pode ter estas relações. Todas aparecem no painel do pa�
 - **Cerco:** um exército de pelo menos 500 homens, **parado** (sem rota) numa província controlada por quem está em guerra com ele, e sem defensores, avança o cerco a cada turno: Cerco de quem ataca ÷ Fortificações de quem defende (cerca de 1 por turno). Precisa de: 1 sem cidade; 2 em cidade pequena ou média; 3 em cidade grande ou sede de vassalo; 4 numa capital; × 1,25 com muralhas; × 1,5 com castelo. Se o exército sai, o cerco volta a zero.
 - **Ocupação:** completo o cerco, a província passa a ser controlada por quem a tomou. **Ocupada não paga imposto, não produz e não manda tributo ao dono.** O dono (ou um aliado dele) a retoma da mesma forma, com outro cerco.
 - O painel da província mostra a ocupação, o cerco em curso e a defesa; o da facção mostra o placar de cada guerra e os botões de paz.
-- Os números desta seção são **proposta**. Ficam em `motor/guerra.mjs`.
+- **NPCs:** a cada turno de guerra, um NPC:
+  - convoca levas até onde o caixa aguenta: 80% do lucro sem as levas mais um sexto do tesouro. Se o dinheiro aperta, dispensa parte delas;
+  - defende primeiro: vai à província própria ocupada, sitiada ou invadida (a capital antes das outras) se tiver 10% mais força que os inimigos ali e ao redor; senão, junta tudo na capital;
+  - sem ameaça, ataca: marcha com todos os exércitos para a província inimiga mais próxima onde tenha 30% mais força, e fica ali sitiando;
+  - em paz, desmobiliza as levas e traz os regulares para casa.
+  Os NPCs não declaram guerra nem propõem paz; só respondem às propostas.
+- Os números desta seção são **proposta**. Ficam em `motor/guerra.mjs` e `motor/npc.mjs`.
 
 ---
 
@@ -436,7 +443,7 @@ As perdas de cada lado são pesadas pelo valor (pontos) das unidades em fuga ou 
 ## 13. O que ainda não existe
 
 - **Partida compartilhada e login:** cada pessoa joga sozinha, por qualquer facção.
-- **Guerra:** a batalha no mapa é automática; a batalha campal ainda não está ligada a ela. Não há generais, embarque, cansaço de guerra nem indenização em dinheiro, e os NPCs não movem exércitos.
+- **Guerra:** a batalha no mapa é automática; a batalha campal ainda não está ligada a ela. Não há generais, embarque, cansaço de guerra nem indenização em dinheiro. Os NPCs movem exércitos, mas não declaram guerra nem propõem paz.
 - **Eventos e marinha.**
 - **Efeitos das construções fixas.**
 - **Prosperidade dinâmica.**
@@ -457,6 +464,7 @@ Para quem edita o jogo (pasta `jogo/`):
 | Contas da economia | `motor/economia.mjs` |
 | Regras da diplomacia (chamado às armas, resposta dos NPCs) | `motor/diplomacia.mjs` |
 | Combate, cerco e ocupação | `motor/guerra.mjs` |
+| Estratégia militar dos NPCs | `motor/npc.mjs` |
 | Ordens | `motor/ordens/` (um arquivo por ordem) |
 | Fases do turno | `motor/fases/` e a lista em `motor/turno.mjs` |
 | Tecnologia (custo e prazo) | `motor/tecnologia.mjs`; a árvore em `arvore/arvore_tecnologia.json` |
