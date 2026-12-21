@@ -97,6 +97,7 @@ export function dominio(base, estado, eid) {
   } else {
     r.nivel = e.nivel_vassalagem + (M.VASSALAGEM ?? 0); r.tributo = r.populacao * P.TRIBUTO_VASSALO * r.nivel; r.comercio = P.PARTE_COMERCIO_VASSALO * r.materias;
     r.custo_diplomatico = r.populacao * P.CUSTO_DIP_VASSALO * (1 - f.reputacao) * Math.max(0, 1 + (M.DIP ?? 0)); r.saldo = r.tributo + r.comercio - r.custo_diplomatico;
+    r.subsidio = r.populacao * P.CUSTO_DIP_VASSALO; r.tributo_liquido = r.tributo + r.comercio - r.subsidio;   // subsídio cheio, sem o desconto de reputação (decisão do autor, 20/12/2026)
   }
   return r;
 }
