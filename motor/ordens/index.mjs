@@ -6,7 +6,9 @@ import melhorar from './melhorar.mjs';
 import recrutar from './recrutar.mjs';
 import mover from './mover.mjs';
 import pesquisar from './pesquisar.mjs';
-export const ORDENS = Object.fromEntries([explorar, construir, melhorar, recrutar, mover, pesquisar].map(o => [o.tipo, o]));
+import diplomacia from './diplomacia.mjs';
+import { convocar, desmobilizar } from './levas.mjs';
+export const ORDENS = Object.fromEntries([explorar, construir, melhorar, recrutar, mover, pesquisar, diplomacia, convocar, desmobilizar].map(o => [o.tipo, o]));
 
 // Tenta executar no estado do contexto. Devolve { erro } ou { custo, descricao }.
 export function executar(c, tipo, dados, f) {

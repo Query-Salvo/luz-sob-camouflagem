@@ -67,8 +67,10 @@ export function economia(base, estado) {
     r.rendimentos = r.impostos + r.materias + r.construcoes + r.tributos + r.comercio_vassalos;
     r.estabilidade = r.populacao * P.ESTABILIDADE_BASE * (1 - f.desconto_estabilidade) * Math.max(0, 1 + M('ESTAB'));
     r.vassalagem = custoVas * (1 - f.reputacao) * Math.max(0, 1 + M('DIP'));
-    const es = exer[f.id] ?? []; r.soldados = es.reduce((s, e) => s + e.efetivo, 0);
-    r.exercito = es.reduce((s, e) => s + e.efetivo * (tropa[f.id][e.tipo]?.manutencao ?? 0), 0);
+    // levas convocadas (leva = 1) pagam a manutenção de milícia e não gastam as reservas do exército regular
+    const es = exer[f.id] ?? [], cav = e => /cavalaria/i.test(e.tipo), lev = es.filter(e => e.leva), reg = es.filter(e => !e.leva); r.soldados = reg.reduce((s, e) => s + e.efetivo, 0);
+    r.levas_inf_mob = lev.filter(e => !cav(e)).reduce((s, e) => s + e.efetivo, 0); r.levas_cav_mob = lev.filter(cav).reduce((s, e) => s + e.efetivo, 0);
+    r.exercito = reg.reduce((s, e) => s + e.efetivo * (tropa[f.id][e.tipo]?.manutencao ?? 0), 0); r.manut_levas = r.levas_inf_mob * (P.MANUT_MIL_INF ?? 0) + r.levas_cav_mob * (P.MANUT_MIL_CAV ?? 0); r.exercito += r.manut_levas;
     r.gastos = r.estabilidade + r.vassalagem + r.exercito; r.lucro = r.rendimentos - r.gastos;
     r.reservas = Math.max(0, r.populacao * P.MANPOWER - r.soldados);
     r.disciplina = P.BASE_DISCIPLINA + f.apt_mil + mil('DISC'); r.logistica = P.BASE_LOGISTICA + f.apt_adm + mil('LOG'); r.marcha = P.BASE_MARCHA + f.apt_mil + mil('MARCHA');
@@ -76,9 +78,37 @@ export function economia(base, estado) {
     r.coesao = P.BASE_COESAO + r.disciplina * .2 + mil('COESAO'); r.choque = P.BASE_CHOQUE + r.disciplina * .2 + mil('CHOQUE'); r.fogo = P.BASE_FOGO + (r.disciplina + r.esprit) * .1 + mil('FOGO');
     r.iniciativa = P.BASE_INICIATIVA + r.disciplina * .1 + r.esprit * .2 + mil('INIC'); r.manobra = P.BASE_MANOBRA + (r.esprit + r.marcha) * .1 + mil('MANOBRA');
     r.levies_inf = r.populacao * P.MIL_INF_HAB * (1 + M('LEVIES')); r.levies_cav = r.populacao * P.MIL_CAV_HAB * (1 + M('LEVIES')) * (1 + M('CAV'));
+    r.levies_inf_vas = r.populacao_vassalos * (P.LEVY_INF_VASSALO ?? 0); r.levies_cav_vas = r.populacao_vassalos * (P.LEVY_CAV_VASSALO ?? 0);
+    r.levas_inf = Math.max(0, Math.floor(r.levies_inf + r.levies_inf_vas - r.levas_inf_mob)); r.levas_cav = Math.max(0, Math.floor(r.levies_cav + r.levies_cav_vas - r.levas_cav_mob));   // ainda por convocar
     r.crescimento = P.CRESCIMENTO; saida[f.id] = r;
   }
+  diplomacia(base, T, saida, prim, mod);
   return saida;
+}
+export const TIPOS_RELACAO = { vassalagem: 'Vassalagem', guerra: 'Guerra', alianca: 'Aliança', defensiva: 'Aliança defensiva', rival: 'Rivalidade', comercio: 'Acordo comercial', paz: 'Paz' };
+// Relações entre facções (tabela relacao). Cada uma pesa nos gastos diplomáticos; o acordo comercial e a vassalagem também rendem.
+// Custo = população do núcleo × regra DIP_<TIPO> × (1 − reputação) × (1 + modificador DIP), o mesmo desconto da vassalagem.
+function diplomacia(base, T, saida, prim, mod) {
+  const R = base.regra, desconto = id => (1 - (T.faccao[id].reputacao ?? 0)) * Math.max(0, 1 + (mod[id]?.DIP ?? 0)), custo = (id, k) => saida[id].populacao * (R[k] ?? 0) * desconto(id);
+  for (const r of Object.values(saida)) Object.assign(r, { relacoes: [], diplomacia: 0, comercio_acordos: 0, tributo_faccoes: 0, tributo_suserano: 0, subsidio_suserano: 0 });
+  const poe = (x, id, outro, papel, gasto, renda) => saida[id].relacoes.push({ id: x.id, tipo: x.tipo, outro, papel, gasto, renda });
+  for (const x of linhas(T.relacao ?? {})) {
+    const A = saida[x.a], B = saida[x.b]; if (x.situacao !== 'ativa' || !A || !B) continue;
+    if (x.tipo === 'vassalagem') {                                   // a é vassalo de b: mesma conta dos vassalos de domínio, com subsídio cheio
+      const P = prim[x.b], pop = A.populacao, tributo = pop * (P.TRIBUTO_VASSALO ?? 0), sub = pop * (P.CUSTO_DIP_VASSALO ?? 0), cs = sub * desconto(x.b);
+      B.diplomacia += cs; B.tributo_faccoes += tributo; poe(x, x.b, x.a, 'suserano', cs, tributo);
+      A.tributo_suserano += tributo; A.subsidio_suserano += sub; poe(x, x.a, x.b, 'vassalo', tributo, sub);
+    } else if (x.tipo === 'rival') {
+      const g = custo(x.a, 'DIP_RIVAL'); A.diplomacia += g; poe(x, x.a, x.b, 'declarou', g, 0); poe(x, x.b, x.a, 'alvo', 0, 0);
+    } else {
+      const k = `DIP_${{ guerra: 'GUERRA', alianca: 'ALIANCA', defensiva: 'DEFENSIVA', comercio: 'COMERCIO' }[x.tipo]}`;
+      for (const [id, outro] of [[x.a, x.b], [x.b, x.a]]) {
+        const g = custo(id, k), renda = x.tipo === 'comercio' ? (R.RENDA_COMERCIO ?? 0) * saida[outro].materias : 0;
+        saida[id].diplomacia += g; saida[id].comercio_acordos += renda; poe(x, id, outro, x.tipo === 'guerra' ? (id === x.a ? 'atacante' : 'defensor') : 'parte', g, renda);
+      }
+    }
+  }
+  for (const r of Object.values(saida)) { r.rendimentos += r.comercio_acordos + r.tributo_faccoes + r.subsidio_suserano; r.gastos += r.diplomacia + r.tributo_suserano; r.lucro = r.rendimentos - r.gastos; }
 }
 
 // Contas de um domínio só: o núcleo de uma facção ou um vassalo. É o 2º clique no mapa e a base da ficha do vassalo.

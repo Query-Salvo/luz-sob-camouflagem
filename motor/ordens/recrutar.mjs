@@ -12,7 +12,7 @@ export default {
   descrever: (c, { provincia, tropa: tp, quantidade }) => `Recrutar ${quantidade.toLocaleString('pt-BR')} de ${tp} em ${c.nome(provincia)}`,
   aplicar(c, { provincia, tropa: tp, quantidade }, f) {
     const n = Object.values(c.T.exercito).filter(e => e.faccao_id === f).length + 1;
-    c.novo('exercito', { faccao_id: f, nome: `${n}º Exército`, tipo: tp, efetivo: quantidade, provincia_id: provincia, rota: '[]' });
+    c.novo('exercito', { faccao_id: f, nome: `${n}º Exército`, tipo: tp, efetivo: quantidade, provincia_id: provincia, rota: '[]', leva: 0 });
     c.evento('exercito', f, `${n}º Exército formado em ${c.nome(provincia)}`, { provincia });
   }
 };
