@@ -51,7 +51,7 @@ void main(){
  float alt=dot(mix(textureLod(uTa,vUV,1.4).rgb,textureLod(uTb,vUV,1.4).rgb,uMix.x),vec3(.3,.5,.2))*.9;
  // rugas: testa, entre as sobrancelhas, pés de galinha, olheira, pescoço
  float rg=uMix.y,nz=fb(b*vec3(3.,7.,3.))*2.2;
- float tes=smoothstep(7.5,7.62,b.y)*smoothstep(8.02,7.85,b.y)*smoothstep(.62,.3,ax)*smoothstep(1.,1.2,b.z);alt-=tes*rg*pow(.5+.5*sin(b.y*66.+nz*3.+ax*3.),5.)*.35;
+ float tes=smoothstep(7.5,7.62,b.y)*smoothstep(8.02,7.85,b.y)*smoothstep(.62,.3,ax)*smoothstep(1.,1.2,b.z);alt-=tes*rg*pow(.5+.5*sin(b.y*66.+nz*3.+ax*3.),5.)*.18*(.6+.8*fb(b*4.));
  float gla=smoothstep(.16,.06,ax)*smoothstep(7.36,7.44,b.y)*smoothstep(7.66,7.56,b.y);alt-=gla*rg*pow(.5+.5*cos(ax*62.+nz),4.)*.35;
  vec2 pe=vec2(ax-.5,b.y-7.27);float ra=length(pe),an=atan(pe.y,pe.x);alt-=rg*smoothstep(.02,.07,ra)*smoothstep(.26,.1,ra)*smoothstep(1.3,.7,abs(an))*pow(.5+.5*cos(an*11.+nz),4.)*.3;
  vec2 bo=vec2(ax-.32,b.y-7.06);alt-=rg*smoothstep(.22,.1,abs(bo.x))*(lin(b.y,7.09-.35*(.1-bo.x*bo.x*2.),.02)+.7*lin(b.y,7.03-.35*(.1-bo.x*bo.x*2.),.02))*.2*step(1.1,b.z);
@@ -60,7 +60,7 @@ void main(){
  float spec=1.,rug=.5;
  // lábios, faces, ponta do nariz e orelhas mais vermelhos
  if(gente){c=mix(c,uPele*vec3(.80,.40,.36)*(uPar.x>.5?vec3(1.02,.82,.8):vec3(1)),la*(.30+.36*uPar.x));alt-=la*pow(.5+.5*sin(b.x*95.+sin(b.y*40.)),2.)*.05;
-  float man=.6+.8*fb(b*5.+3.);float rub=(smoothstep(.36,.04,length(vec3(ax-.44,(b.y-6.96)*1.2,(b.z-1.25)*.8)))*.62+smoothstep(.17,.02,length(vec3(ax,b.y-6.95,b.z-1.66)))*.7+or*.6+smoothstep(.2,.05,length(vec2(ax,b.y-6.33)))*step(1.2,b.z)*.22)*man;c*=mix(vec3(1),vec3(1.07,.76,.68),min(1.,rub)*uPar.w);
+  float man=.6+.8*fb(b*5.+3.);float rub=(smoothstep(.36,.04,length(vec3(ax-.44,(b.y-6.96)*1.2,(b.z-1.25)*.8)))*.62+smoothstep(.17,.02,length(vec3(ax,b.y-6.95,b.z-1.66)))*.7+or*.6+smoothstep(.2,.05,length(vec2(ax,b.y-6.33)))*step(1.2,b.z)*.22)*man;c*=mix(vec3(1),vec3(1.08,.74,.66),min(1.,rub*1.25)*uPar.w);c*=mix(vec3(1),vec3(1.03,.96,.93),uPar.w);
   // a testa puxa para o amarelo, a pálpebra para o vinho, a olheira para o roxo
   c*=mix(vec3(1),vec3(1.03,1.0,.88),smoothstep(7.5,7.8,b.y)*(1.-co)*.7);vec2 oc=vec2(ax-.31,b.y-7.28);float pal=smoothstep(.27,.12,length(oc*vec2(.85,1.15)))*step(1.15,b.z);c*=mix(vec3(1),vec3(.92,.82,.78),pal*.5*uPar.w);float olh=smoothstep(.15,.03,length((oc-vec2(-.02,-.17))*vec2(.65,1.3)));c*=mix(vec3(1),vec3(.87,.81,.84),olh*(.25+.35*rg));
   // a sobrancelha tem um fundo de pelo curto, sem borda
@@ -101,20 +101,20 @@ in vec3 vP,vN,vB,vQ;in vec2 vUV;in vec4 vM;in float vM2;out vec4 o;
 uniform vec4 uOl[2],uOlN[2];uniform vec2 uPalp[2];uniform vec3 uIris[2];uniform vec3 uMira;uniform vec4 uTipo;
 // uTipo: pupila (0 redonda, 1 fenda, 2 deitada), tamanho da íris, cor do branco, olho cego (1 = esquerdo)
 void main(){int k=vM.x>.5?1:0;vec3 n=normalize(vP-uOl[k].xyz),v=normalize(uOlho-vP),f=normalize(uMira-uOl[k].xyz),r=normalize(cross(vec3(0,1,0),f)),u=cross(f,r);
- vec3 q=vec3(dot(n,r),dot(n,u),dot(n,f));float d=length(q.xy),ir=uTipo.y,x=q.z<0.?9.:d/ir,a=atan(q.y,q.x);vec3 I=uIris[k];I=mix(I,vec3(dot(I,vec3(.3,.55,.15))),.12)*.95;vec3 nq=(vQ-uOlN[k].xyz)/uOlN[k].w;float px2=nq.x*nq.x,hi=uPalp[k].y-.30*px2,lo=uPalp[k].x+.22*px2;
- vec3 bra=mix(vec3(.50,.44,.385),I*.8,uTipo.z);bra=mix(bra,vec3(.50,.16,.11),smoothstep(.35,1.,abs(q.x))*.45*(1.-uTipo.z));float ve=smoothstep(.56,.6,fb(vec3(q.xy*14.,d*5.)));bra=mix(bra,vec3(.5,.1,.07),ve*.18*smoothstep(ir,.9,d)*(1.-uTipo.z));
+ vec3 q=vec3(dot(n,r),dot(n,u),dot(n,f));float d=length(q.xy),ir=uTipo.y,x=q.z<0.?9.:d/ir,a=atan(q.y,q.x);vec3 I=uIris[k];I=mix(I,vec3(dot(I,vec3(.3,.55,.15))),.38)*.8;vec3 nq=(vQ-uOlN[k].xyz)/uOlN[k].w;float px2=nq.x*nq.x,hi=uPalp[k].y-.30*px2,lo=uPalp[k].x+.22*px2;
+ vec3 bra=mix(vec3(.60,.545,.49),I*.8,uTipo.z);bra=mix(bra,vec3(.50,.16,.11),smoothstep(.35,1.,abs(q.x))*.45*(1.-uTipo.z));float ve=smoothstep(.56,.6,fb(vec3(q.xy*14.,d*5.)));bra=mix(bra,vec3(.5,.1,.07),ve*.18*smoothstep(ir,.9,d)*(1.-uTipo.z));
  float fi=rd(vec3(cos(a)*7.,sin(a)*7.,d*4.))*.6+rd(vec3(cos(a)*17.,sin(a)*17.,d*7.))*.4;vec3 iri=I*(.35+1.25*fi);iri=mix(iri,I*vec3(1.5,1.2,.75),smoothstep(.62,.36,x)*.55);iri*=1.-.86*smoothstep(.70,.98,x);iri*=.7+.5*smoothstep(.35,-.5,q.y/ir);
  float pu=uTipo.x<.5?x:uTipo.x<1.5?length(q.xy*vec2(4.2,.95))/ir:length(q.xy*vec2(.9,3.2))/ir;iri*=smoothstep(.34,.41,pu);
  bool cego=uTipo.w>.5&&k==0;if(cego)iri=mix(iri,vec3(.45,.48,.47),.82);
  vec3 c=mix(iri,bra,smoothstep(.90,1.08,x));
  vec3 ni=normalize(n-f*.9*smoothstep(1.,.2,x));float s=sombra(uSL,uLM,vP,n,.02),sd=sombra(uSD,uDM,vP,n,.03);
- float ab=mix(.20,1.,smoothstep(hi+.02,hi-.30,nq.y))*mix(.55,1.,smoothstep(lo-.02,lo+.10,nq.y))*mix(.5,1.,smoothstep(.80,.50,abs(nq.x)));
+ float ab=mix(.45,1.,smoothstep(hi+.02,hi-.16,nq.y))*mix(.55,1.,smoothstep(lo-.02,lo+.10,nq.y))*mix(.5,1.,smoothstep(.80,.50,abs(nq.x)));
  vec3 N=x<1.?ni:n;vec3 L=c*ab*(uLc*(max(dot(N,uL),0.)*.8+.12)*s+uDc*(max(dot(N,uD),0.)*.8+.15)*sd);
  vec3 nc=normalize(n+f*.35*smoothstep(1.15,.6,x));L+=uLc*min(brilho(nc,v,uL,.13)*s,14.)*.04*ab;L+=ceu(reflect(-v,nc))*(.028+.22*pow(1.-max(dot(nc,v),0.),4.))*ab;
  vec3 hj=normalize(v+normalize(vec3(-.55,.62,.56)));L+=vec3(1.,.95,.84)*smoothstep(.984,.994,dot(nc,hj))*1.25*smoothstep(1.3,1.,x);float lag=smoothstep(.05,.0,abs(nq.y-lo-.045))*smoothstep(.75,.4,abs(nq.x));L+=uLc*lag*.055*s+uDc*lag*.05*sd;
  o=vec4(L,1);}`;
 
-const FS_CILIO = COMUM + `in vec3 vP,vN,vB,vQ;in vec2 vUV;in vec4 vM;in float vM2;out vec4 o;uniform sampler2D uTa;uniform vec3 uCab;uniform vec4 uOlN[2];uniform float uFem;void main(){int k=vQ.x>0.?0:1;float alt=(vQ.y-uOlN[k].y)/uOlN[k].w;if(alt<.06)discard;float a=texture(uTa,vec2(vUV.x,1.-vUV.y)).a;if(a<mix(.62,.40,uFem))discard;o=vec4(uCab*.10+.003,1);}`;
+const FS_CILIO = COMUM + `in vec3 vP,vN,vB,vQ;in vec2 vUV;in vec4 vM;in float vM2;out vec4 o;uniform sampler2D uTa;uniform vec3 uCab;uniform vec4 uOlN[2];uniform float uFem;void main(){int k=vQ.x>0.?0:1;float alt=(vQ.y-uOlN[k].y)/uOlN[k].w;if(alt<.06)discard;float a=texture(uTa,vec2(vUV.x,1.-vUV.y)).a;if(a<mix(.62,.40,uFem))discard;o=vec4(uCab*.05+.002,1);}`;
 
 export const FS_FIO = COMUM + `
 in vec3 vP,vT,vQ;in vec4 vC;in float vS,vW;out vec4 o;uniform vec3 uCor[8];uniform float uGris[8];uniform float uBri,uSem;
@@ -178,7 +178,7 @@ export const FS_COPIA = PRE + `void main(){o=texture(A,u)*q.x;}`;
 // junta busto e fundo e leva para a paleta: sombras verde-terra, luz amarela, contraste de fim de tarde
 export const FS_JUNTA = PRE + `vec3 tom(vec3 c){c=max(c,0.)*q.x;return c*(1.+c/6.2)/(1.+c*.92);}
 void main(){vec4 a=texture(A,u);vec3 f=texture(B,u).rgb;
- vec3 c=a.rgb+f*(1.-a.a);c=tom(c);float l=dot(c,vec3(.3,.55,.15));c=mix(vec3(l),c,mix(1.22,1.10,a.a));c=mix(c*vec3(.96,1.0,.90),c*vec3(1.05,1.,.88),smoothstep(.02,.5,l));c+=vec3(.004,.0055,.003)*(1.-l);
+ vec3 c=a.rgb+f*(1.-a.a);c=tom(c);float l=dot(c,vec3(.3,.55,.15));c=mix(vec3(l),c,mix(1.22,1.10,a.a));c=mix(c*vec3(.99,.98,.95),c*vec3(1.04,1.,.92),smoothstep(.02,.5,l));c+=vec3(.004,.0055,.003)*(1.-l);
  vec2 d=u-vec2(.5,.56);c*=1.-.55*smoothstep(.3,.95,length(d*vec2(1.,1.05)));
  o=vec4(pow(clamp(c,0.,1.),vec3(1./2.2)),a.a);}`;
 export const FS_TENSOR = PRE + `vec3 t(vec2 d){return texture(A,u+d*px).rgb;}void main(){vec3 x=(-t(vec2(-1,-1))-2.*t(vec2(-1,0))-t(vec2(-1,1))+t(vec2(1,-1))+2.*t(vec2(1,0))+t(vec2(1,1)))/4.,y=(-t(vec2(-1,-1))-2.*t(vec2(0,-1))-t(vec2(1,-1))+t(vec2(-1,1))+2.*t(vec2(0,1))+t(vec2(1,1)))/4.;o=vec4(dot(x,x),dot(y,y),dot(x,y),1);}`;
@@ -189,7 +189,7 @@ export const FS_KUWA = PRE + `void main(){vec3 g=texture(B,u).xyz;float r=sqrt(m
  int mx=int(sqrt(a*a*t.x*t.x+b*b*t.y*t.y))+1,my=int(sqrt(a*a*t.y*t.y+b*b*t.x*t.x))+1;vec4 m[8];vec3 s[8];vec3 c=texture(A,u).rgb;for(int k=0;k<8;k++){m[k]=vec4(c,1)*.02;s[k]=c*c*.02;}
  for(int j=-my;j<=my;j++)for(int i=-mx;i<=mx;i++){vec2 v=SR*vec2(i,j);float d=dot(v,v);if(d>.25)continue;vec3 x=textureLod(A,u+vec2(i,j)*px,0.).rgb;float w=exp(-d*9.),an=(i==0&&j==0?0.:atan(v.y,v.x))/.7853982+8.;int k0=int(floor(an))&7;float f=fract(an);m[k0]+=vec4(x,1)*w*(1.-f);s[k0]+=x*x*w*(1.-f);int k1=(k0+1)&7;m[k1]+=vec4(x,1)*w*f;s[k1]+=x*x*w*f;}
  vec4 O=vec4(0);for(int k=0;k<8;k++){m[k].rgb/=m[k].w;s[k]=abs(s[k]/m[k].w-m[k].rgb*m[k].rgb);float s2=s[k].r+s[k].g+s[k].b,w=1./(1.+pow(255.*s2*3.,q.z*.5));O+=vec4(m[k].rgb*w,w);}
- vec3 k=O.rgb/O.w;o=vec4(mix(k,c,q.w),texture(A,u).a);}`;
+ vec3 k=O.rgb/O.w;o=vec4(mix(k,c,mix(.45,q.w,smoothstep(.75,1.25,length(dc)))),texture(A,u).a);}`;
 // acabamento: sulco das cerdas seguindo a forma, trama da tela
 export const FS_TINTA = PRE + `vec2 tg(vec2 p){vec3 g=texture(B,p).xyz;float r=sqrt(max(0.,(g.y-g.x)*(g.y-g.x)+4.*g.z*g.z)),l=.5*(g.y+g.x+r);vec2 t=vec2(l-g.x,-g.z);float n=length(t);return n>1e-6?t/n:vec2(.7,.7);}
 float ced(vec2 p){float s=0.,w=0.;vec2 a=p,b=p;for(int i=0;i<9;i++){float k=1.-float(i)/10.;s+=k*(texture(C,a/px/256./q.w*.62).r+texture(C,b/px/256./q.w*.62).r);w+=2.*k;a+=tg(a)*px*1.7*q.w;b-=tg(b)*px*1.7*q.w;}return s/w;}
