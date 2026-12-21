@@ -47,14 +47,44 @@ let FICHA_VAS = {}; fetch('mapa/vassalos.json').then(r => r.ok ? r.json() : {}).
 export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 export const num = x => Math.round(x).toLocaleString('pt-BR');
 const sinal = x => `<span class="${x >= 0 ? 'bom' : 'ruim'}">${x >= 0 ? '+' : '−'}${num(Math.abs(x))}</span>`;
-const dl = ls => `<dl>${ls.map(([a, b, t]) => `<dt class="${t ? 'total' : ''}">${a}</dt><dd class="${t ? 'total' : ''}">${b}</dd>`).join('')}</dl>`;
+// conceitos explicados ao passar o mouse (como as dicas dos jogos da Paradox); os números vêm do motor
+const CONCEITO = {
+  'Centralização': 'Poder da coroa + aptidão administrativa × 0,5 + império × 0,3 + bônus (o Paço do governo dá +3). Soma-se à taxa no imposto de cada província do núcleo.',
+  'Taxa base': 'Imposto base + aptidão administrativa × 0,2 + bônus. Com a centralização, é a porcentagem cobrada da população do núcleo.',
+  'Reputação': 'Barateia toda a diplomacia: custo × (1 − reputação). Abaixo de −10% os NPCs recusam propostas. Volta 5% do caminho até a da ficha a cada turno.',
+  'Disciplina': 'Base 100 + aptidão militar + bônus. Multiplica a força dos exércitos nas batalhas do mapa.',
+  'Reservas': '1% da população do núcleo menos os soldados já em armas: o limite para recrutar tropas regulares.',
+  "Esprit d'corps": 'Multiplica a força nas batalhas do mapa (÷ 100).',
+  'Marcha': 'Velocidade dos exércitos no mapa.',
+  'Choque': 'A média de choque, fogo e manobra (÷ 100) multiplica a força nas batalhas do mapa.', 'Fogo': 'A média de choque, fogo e manobra (÷ 100) multiplica a força nas batalhas do mapa.', 'Manobra': 'A média de choque, fogo e manobra (÷ 100) multiplica a força nas batalhas do mapa.',
+  'Cerco': 'Acelera os cercos que os seus exércitos fazem: a defesa da província é dividida por Cerco ÷ Fortificações de quem defende.',
+  'Fortificações': 'Atrasa os cercos inimigos nas suas províncias. O Castelo soma 5.',
+  'Logística': 'Ainda não pesa nas batalhas do mapa.', 'Coesão': 'Ainda não pesa nas batalhas do mapa.', 'Iniciativa': 'Ainda não pesa nas batalhas do mapa.',
+  'Impostos': 'Para cada província do núcleo não ocupada: população × (centralização + taxa) ÷ 100 × (1 + bônus de prosperidade).',
+  'Estabilidade': 'População do núcleo × 0,2 × (1 − desconto de estabilidade) × (1 + bônus). Paço e Templos reduzem.',
+  'Vassalagem': 'Custo diplomático de manter os vassalos de domínio, com o desconto da reputação.',
+  'Tributos dos vassalos': 'O que os vassalos de domínio pagam por turno.', 'Matérias-primas': 'Valor do que as províncias do núcleo não ocupadas extraem por turno.',
+  'Prosperidade': 'Riqueza local, de 1 a 10: aumenta os impostos e o crescimento. Ainda não muda sozinha.',
+  'Exploração': 'Quanto a matéria-prima da província é explorada, de 0 a 6. Subir custa ouro e turnos.',
+  'Nível de vassalagem': 'Multiplica o tributo que o vassalo paga ao suserano (a tecnologia pode aumentá-lo).',
+  'Ocupadas pelo inimigo': 'Não pagam imposto nem produzem até serem retomadas ou a guerra acabar.'
+};
+const dl = ls => `<dl>${ls.map(([a, b, t]) => { const d = CONCEITO[a]; return `<dt class="${t ? 'total' : ''}${d ? ' conceito' : ''}"${d ? ` title="${esc(d)}" tabindex="0"` : ''}>${a}</dt><dd class="${t ? 'total' : ''}">${b}</dd>`; }).join('')}</dl>`;
 const TERRA = ['Infantaria leve', 'Infantaria pesada', 'Cavalaria leve', 'Cavalaria pesada'];
 
 export function criarPainel(el, jogo) {
   const ctx = () => contexto(jogo.base, jogo.estado), prim = (f, k) => jogo.lista('primitivo').find(p => p.faccao_id === f && p.chave === k)?.valor;
   // o rosto de quem governa; enquanto o desenho não carrega, fica o quadro vazio do mesmo tamanho
   const rosto = f => { if (!f) return ''; const p = 'senhor' in f ? f.senhor : jogo.retratos?.daFaccao(f.id), n = esc(p?.nome ?? f.governante ?? ''); return `<button class="rosto" data-a="retrato" data-id="${p?.id ?? ''}" aria-label="Ver retrato de ${n}" title="Ver e editar o retrato">${p ? jogo.retratos.html(p) : ''}</button>`; };
-  const cab = (t, sub, fechar = true, f = null) => `<div class="cab">${rosto(f)}<div class="titulo"><h2>${esc(t)}</h2><div class="sub">${sub}</div></div>${fechar ? '<button data-a="fechar" aria-label="Fechar">Fechar</button>' : ''}</div>`;
+  const cab = (t, sub, fechar = true, f = null) => `<div class="cab">${rosto(f)}<div class="titulo"><h2>${esc(t)}</h2><div class="sub">${sub}</div></div><div class="botoes-cab">${hist.length ? '<button data-a="atras" title="Voltar ao painel anterior (tecla Backspace)" aria-label="Voltar ao painel anterior">←</button>' : ''}${fechar ? '<button data-a="fechar" aria-label="Fechar" title="Fechar (Esc)">Fechar</button>' : ''}</div></div>`;
+  // histórico do painel: cada troca guarda a anterior; ← volta (como nas janelas da Paradox)
+  const hist = []; let ultimo = null, voltando = false;
+  function atras() {
+    const v = hist.pop(); if (!v) return; voltando = true;
+    if (v.exercito && jogo.T.exercito[v.exercito]) jogo.selecionarExercito(v.exercito); else if (!v.nivel || !jogo.T.provincia[v.selP]) jogo.selecionar(0); else { jogo.exercito = 0; jogo.mirar(false); jogo.marcar(v.nivel, v.selP); mostrar(); }
+    voltando = false;
+  }
+  jogo.painelAtras = atras;
   const pend = () => jogo.lista('ordem').filter(o => o.faccao_id === jogo.eu && o.situacao === 'pendente');
   const ordens = () => { const l = pend(); return l.length ? `<h3>Ordens para este turno</h3>${l.map(o => `<div class="item"><div class="cab"><span>${esc(o.descricao)}${o.custo ? `<small>Custa ${num(o.custo)}</small>` : ''}</span><button data-a="cancelar" data-id="${o.id}">Cancelar</button></div></div>`).join('')}` : ''; };
   function grafico(f) {
@@ -138,16 +168,35 @@ export function criarPainel(el, jogo) {
       (!minha ? '' : (ordens.length ? `<p class="sub">Na fila: ${num(fila[0])} de infantaria e ${num(fila[1])} de cavalaria, que se reúnem na capital quando o turno passar (cancele na lista de ordens).</p>` : '') +
         (li + lc >= 100 ? campo('lv-inf', li, 'Infantaria', P('MANUT_MIL_INF')) + campo('lv-cav', lc, 'Cavalaria', P('MANUT_MIL_CAV')) + `<p class="sub" id="lv-custo">Escolha quantos homens convocar (mínimo 100 no total).</p><button class="forte" data-a="convocar">Convocar as levas</button>` : '<p class="sub">Não há levas por convocar.</p>'));
   }
+  // ---------- abas do país, como a janela de país dos jogos da Paradox; a escolhida fica guardada
+  const ABAS = [['resumo', 'Resumo'], ['dominios', 'Domínios'], ['diplomacia', 'Diplomacia'], ['militar', 'Militar'], ['corte', 'Corte']];
+  let aba = (() => { try { return localStorage.getItem('lsc.aba') || 'resumo'; } catch { return 'resumo'; } })();
+  const abaAtual = () => ABAS.some(a => a[0] === aba) ? aba : 'resumo';
+  jogo.abrirAba = (a, fid) => { aba = a; try { localStorage.setItem('lsc.aba', a); } catch {} if (fid && fid !== jogo.eu) jogo.verPais(fid); else if (fid) { jogo.selecionar(0); } mostrar(); el.scrollTop = 0; };
+  // marcas nas abas: o que pede atenção ali
+  function abasH(f, minha) {
+    const T = jogo.T, R = jogo.lista('relacao'), g = governante(T, f.id), e = jogo.eco[f.id];
+    const marca = {
+      diplomacia: R.filter(r => r.situacao === 'proposta' && (r.proposta_por === f.id ? false : (r.a === f.id || r.b === f.id))).length + R.filter(r => r.tipo === 'guerra' && r.situacao === 'ativa' && (r.a === f.id || r.b === f.id)).length,
+      militar: jogo.lista('exercito').filter(x => x.faccao_id === f.id).length,
+      corte: g && !linhaSucessao(T, g).length ? '!' : 0,
+      resumo: minha ? pend().length : 0,
+      dominios: e.ocupadas ? '!' : 0
+    };
+    return `<div class="abas-pais" role="tablist">${ABAS.map(([k, n]) => `<button role="tab" data-a="aba" data-k="${k}" aria-selected="${abaAtual() === k}">${n}${marca[k] ? `<i class="${marca[k] === '!' ? 'urg' : ''}">${marca[k]}</i>` : ''}</button>`).join('')}</div>`;
+  }
   // 1º clique: o país inteiro (sem clique: a facção em jogo)
   function faccao(fid = jogo.eu) {
     const f = jogo.T.faccao[fid], e = jogo.eco[f.id], minha = fid === jogo.eu, doms = jogo.lista('entidade').filter(x => x.faccao_id === fid).sort((a, b) => (a.tipo === 'núcleo' ? -1 : 0) - (b.tipo === 'núcleo' ? -1 : 0) || a.nome.localeCompare(b.nome)), obras = jogo.lista('obra').filter(o => o.faccao_id === f.id), ex = jogo.lista('exercito').filter(x => x.faccao_id === f.id);
     const lista = doms.map(d => { const c = dominio(jogo.base, jogo.estado, d.id); return `<div class="item"><div class="cab"><span><b>${esc(d.tipo === 'núcleo' ? `Núcleo: ${d.nome}` : d.nome)}</b><small>${d.tipo === 'núcleo' ? `${c.provincias} províncias, ${num(c.populacao)} hab.` : `Vassalo · ${c.provincias} províncias, ${num(c.populacao)} hab. · tributo ${num(c.tributo)}`}</small></span><button data-a="dominio" data-id="${d.id}">Ver</button></div></div>`; }).join('');
-    return cab(f.nome, `${f.npc ? 'NPC · ' : ''}${esc(f.rank)}<br>${esc(f.governante)}`, !minha || jogo.nivel === 1, f) + `<p class="sub">${jogo.nivel === 1 ? 'País selecionado. Clique de novo no mapa para ver o domínio; mais uma vez, a província.' : 'Clique numa província: o 1º clique mostra o país, o 2º o domínio (núcleo ou vassalo) e o 3º a província.'}</p>` + (minha ? ordens() : '') + `<h3>${doms.length > 1 ? `Domínios (${doms.length})` : 'Domínio'}</h3>${lista}${diplomacia(f.id)}<h3>Tecnologia</h3>${pesquisa(f.id)}` +
-      `<h3>Contas do turno</h3>` + dl([['Impostos', num(e.impostos)], ['Matérias-primas', num(e.materias) + (e.mercados ? `<small> (${num(e.mercados)} dos mercados)</small>` : '')], ['Lucro das construções', num(e.construcoes)], ['Tributos dos vassalos', num(e.tributos)], ['Comércio dos vassalos', num(e.comercio_vassalos)], ...[['Acordos comerciais', e.comercio_acordos], ['Tributo de facções vassalas', e.tributo_faccoes], ['Subsídio do suserano', e.subsidio_suserano]].filter(x => x[1]).map(([a, b]) => [a, num(b)]), ['Rendimentos', num(e.rendimentos), 1], ['Estabilidade', num(e.estabilidade)], ['Vassalagem', num(e.vassalagem)], ...[['Diplomacia com facções', e.diplomacia], ['Tributo ao suserano', e.tributo_suserano]].filter(x => x[1]).map(([a, b]) => [a, num(b)]), ['Exércitos e levas', num(e.exercito)], ...(e.manut_fixas ? [['Construções fixas', num(e.manut_fixas)]] : []), ['Gastos', num(e.gastos), 1], ['Lucro', sinal(e.lucro), 1]]) +
-      `<h3>Tesouro</h3>${grafico(f.id)}<h3>Estado</h3>` + dl([['Províncias, com vassalos', e.provincias], ...(e.ocupadas ? [['Ocupadas pelo inimigo', `<span class="ruim">${e.ocupadas}</span>`]] : []), ['População do núcleo', num(e.populacao)], ['População dos vassalos', num(e.populacao_vassalos)], ['Centralização', e.centralizacao.toLocaleString('pt-BR')], ['Reputação', `${Math.round((f.reputacao ?? 0) * 100)}%${f.reputacao_base != null && Math.round(f.reputacao_base * 100) !== Math.round((f.reputacao ?? 0) * 100) ? `<small> (volta aos poucos para ${Math.round(f.reputacao_base * 100)}%)</small>` : ''}`], ['Taxa base', e.taxa.toLocaleString('pt-BR', { maximumFractionDigits: 1 })], ['Disciplina', num(e.disciplina)], ['Reservas', num(e.reservas)]]) +
-      familiaH(f) + `<h3>Militar</h3>` + dl([["Esprit d'corps", num(e.esprit)], ['Marcha', num(e.marcha)], ['Logística', num(e.logistica)], ['Choque', num(e.choque)], ['Fogo', num(e.fogo)], ['Manobra', num(e.manobra)], ['Coesão', num(e.coesao)], ['Iniciativa', num(e.iniciativa)], ['Cerco', num(e.cerco)], ['Fortificações', num(e.fortificacoes)]]) + levas(f.id, e, minha) +
-      (ex.length ? `<h3>Exércitos</h3>${ex.map(x => `<div class="item"><div class="cab"><span><b>${esc(x.nome)}</b><small>${num(x.efetivo)} de ${esc(x.tipo)}${x.leva ? ' (levas)' : ''}, em ${esc(jogo.base.prov[x.provincia_id].nome)}</small></span><button data-a="exercito" data-id="${x.id}">Ver</button></div></div>`).join('')}` : '') +
-      (obras.length ? `<h3>Obras</h3>${obras.map(o => `<div class="item"><button data-a="ir" data-id="${o.provincia_id}" style="float:right">Ver</button>${({ explorar: 'Exploração', construir: 'Construção nova', melhorar: 'Melhoria' })[o.tipo]} em ${esc(jogo.base.prov[o.provincia_id].nome)}<small>${o.turnos_restantes === 1 ? 'Falta 1 turno' : `Faltam ${o.turnos_restantes} turnos`}</small></div>`).join('')}` : '');
+    const abas = {
+      resumo: () => (minha ? ordens() : '') + `<h3>Estado</h3>` + dl([['Províncias, com vassalos', e.provincias], ...(e.ocupadas ? [['Ocupadas pelo inimigo', `<span class="ruim">${e.ocupadas}</span>`]] : []), ['População do núcleo', num(e.populacao)], ['População dos vassalos', num(e.populacao_vassalos)], ['Centralização', e.centralizacao.toLocaleString('pt-BR')], ['Reputação', `${Math.round((f.reputacao ?? 0) * 100)}%${f.reputacao_base != null && Math.round(f.reputacao_base * 100) !== Math.round((f.reputacao ?? 0) * 100) ? `<small> (volta aos poucos para ${Math.round(f.reputacao_base * 100)}%)</small>` : ''}`], ['Taxa base', e.taxa.toLocaleString('pt-BR', { maximumFractionDigits: 1 })], ['Disciplina', num(e.disciplina)], ['Reservas', num(e.reservas)]]) + `<h3>Tesouro</h3>${grafico(f.id)}` + `<h3>Contas do turno</h3>` + dl([['Impostos', num(e.impostos)], ['Matérias-primas', num(e.materias) + (e.mercados ? `<small> (${num(e.mercados)} dos mercados)</small>` : '')], ['Lucro das construções', num(e.construcoes)], ['Tributos dos vassalos', num(e.tributos)], ['Comércio dos vassalos', num(e.comercio_vassalos)], ...[['Acordos comerciais', e.comercio_acordos], ['Tributo de facções vassalas', e.tributo_faccoes], ['Subsídio do suserano', e.subsidio_suserano]].filter(x => x[1]).map(([a, b]) => [a, num(b)]), ['Rendimentos', num(e.rendimentos), 1], ['Estabilidade', num(e.estabilidade)], ['Vassalagem', num(e.vassalagem)], ...[['Diplomacia com facções', e.diplomacia], ['Tributo ao suserano', e.tributo_suserano]].filter(x => x[1]).map(([a, b]) => [a, num(b)]), ['Exércitos e levas', num(e.exercito)], ...(e.manut_fixas ? [['Construções fixas', num(e.manut_fixas)]] : []), ['Gastos', num(e.gastos), 1], ['Lucro', sinal(e.lucro), 1]]) + `<h3>Tecnologia</h3>${pesquisa(f.id)}`,
+      dominios: () => `<h3>${doms.length > 1 ? `Domínios (${doms.length})` : 'Domínio'}</h3>${lista}` + (obras.length ? `<h3>Obras</h3>${obras.map(o => `<div class="item"><button data-a="ir" data-id="${o.provincia_id}" style="float:right">Ver</button>${({ explorar: 'Exploração', construir: 'Construção nova', melhorar: 'Melhoria' })[o.tipo]} em ${esc(jogo.base.prov[o.provincia_id].nome)}<small>${o.turnos_restantes === 1 ? 'Falta 1 turno' : `Faltam ${o.turnos_restantes} turnos`}</small></div>`).join('')}` : ''),
+      diplomacia: () => diplomacia(f.id),
+      militar: () => `<h3>Militar</h3>` + dl([["Esprit d'corps", num(e.esprit)], ['Marcha', num(e.marcha)], ['Logística', num(e.logistica)], ['Choque', num(e.choque)], ['Fogo', num(e.fogo)], ['Manobra', num(e.manobra)], ['Coesão', num(e.coesao)], ['Iniciativa', num(e.iniciativa)], ['Cerco', num(e.cerco)], ['Fortificações', num(e.fortificacoes)]]) + levas(f.id, e, minha) + (ex.length ? `<h3>Exércitos</h3>${ex.map(x => `<div class="item"><div class="cab"><span><b>${esc(x.nome)}</b><small>${num(x.efetivo)} de ${esc(x.tipo)}${x.leva ? ' (levas)' : ''}, em ${esc(jogo.base.prov[x.provincia_id].nome)}</small></span><button data-a="exercito" data-id="${x.id}">Ver</button></div></div>`).join('')}` : ''),
+      corte: () => familiaH(f)
+    };
+    return cab(f.nome, `${f.npc ? 'NPC · ' : ''}${esc(f.rank)}<br>${esc(f.governante)}`, !minha || jogo.nivel === 1, f) + `<p class="sub">${jogo.nivel === 1 ? 'País selecionado. Clique de novo no mapa para ver o domínio; mais uma vez, a província.' : 'Clique numa província: o 1º clique mostra o país, o 2º o domínio (núcleo ou vassalo) e o 3º a província.'}</p>` + abasH(f, minha) + abas[abaAtual()]();
   }
   // 2º clique: o domínio, isto é, o núcleo de uma facção ou um de seus vassalos
   function dominioP(eid) {
@@ -197,7 +246,7 @@ export function criarPainel(el, jogo) {
         const op = Object.values(b.receita).filter(r => !cabe(x, id, r)).map(r => [r, mercado(b, provs, [...cons, { id: -1, cidade_id: id, receita_id: r.id, nivel: 1 }], P).lucro - m.lucro]).sort((a, z) => z[1] - a[1]);
         h += `<p>${v === 1 ? '1 vaga livre' : `${v} vagas livres`}. O valor é o efeito no lucro da facção.</p><div class="acao"><select id="rec" aria-label="Construção">${op.map(([r, l]) => `<option value="${r.id}">${esc(b.tipo[r.construcao_tipo_id].nome)}: ${esc(r.nome)} (${l >= 0 ? '+' : '−'}${num(Math.abs(l))})</option>`).join('')}</select><button data-a="construir" data-id="${id}">Construir: ${num(b.nivelC[1].custo)}</button></div>`;
       } else if (v > 0) h += `<p class="sub">${v} vaga(s) livre(s).</p>`;
-      if (nucleo) h += `<h3>Recrutar</h3><p class="sub">Reservas: ${num(jogo.eco[jogo.eu].reservas)} homens</p><div class="acao"><select id="tropa" aria-label="Tipo de tropa">${(() => { const meu = Object.fromEntries(jogo.lista('tropa').filter(t => t.faccao_id === jogo.eu && t.ramo === 'Terra').map(t => [t.tipo, t])), q = temFixa(jogo.T, id, 'Quartel') ? 1 - FIXA.QUARTEL_RECRUTA : 1; return [...TERRA, ...liberadas(jogo.T, jogo.eu)].map(n => tropaDe(meu, n)).filter(Boolean).map(t => `<option value="${esc(t.tipo)}">${esc(t.tipo)} (${num(t.recrutamento * q)} por soldado${t.especial ? `, força ×${t.especial.fator.toLocaleString('pt-BR')} de ${t.especial.base.toLowerCase()}` : ''})</option>`).join(''); })()}</select>${Object.keys(ESPECIAIS).length > liberadas(jogo.T, jogo.eu).length ? `<p class="sub">Tropas especiais (alabardeiros, besteiros, gendarmes…) aparecem aqui quando a tecnologia militar delas é concluída.</p>` : ''}<input id="qtd" type="number" min="100" step="100" value="500" aria-label="Soldados"><button data-a="recrutar" data-id="${id}">Recrutar</button></div>`;
+      if (nucleo) h += `<h3>Recrutar</h3><p class="sub">Reservas: ${num(jogo.eco[jogo.eu].reservas)} homens</p><div class="acao"><select id="tropa" aria-label="Tipo de tropa">${(() => { const meu = Object.fromEntries(jogo.lista('tropa').filter(t => t.faccao_id === jogo.eu && t.ramo === 'Terra').map(t => [t.tipo, t])), q = temFixa(jogo.T, id, 'Quartel') ? 1 - FIXA.QUARTEL_RECRUTA : 1; return [...TERRA, ...liberadas(jogo.T, jogo.eu)].map(n => tropaDe(meu, n)).filter(Boolean).map(t => `<option value="${esc(t.tipo)}">${esc(t.tipo)} (${num(t.recrutamento * q)} por soldado${t.especial ? `, força ×${t.especial.fator.toLocaleString('pt-BR')} de ${t.especial.base.toLowerCase()}` : ''})</option>`).join(''); })()}</select><input id="qtd" type="number" min="100" step="100" value="500" aria-label="Soldados"><button data-a="recrutar" data-id="${id}">Recrutar</button></div>${Object.keys(ESPECIAIS).length > liberadas(jogo.T, jogo.eu).length ? `<p class="sub">Tropas especiais (alabardeiros, besteiros, gendarmes…) aparecem aqui quando a tecnologia militar delas é concluída.</p>` : ''}`;
     }
     const ex = jogo.lista('exercito').filter(x => x.provincia_id === id); if (ex.length) h += `<h3>Exércitos aqui</h3>${ex.map(x => `<div class="item"><div class="cab"><span>${esc(x.nome)}<small>${num(x.efetivo)} de ${esc(x.tipo)}, ${esc(T.faccao[x.faccao_id].nome)}</small></span><button data-a="exercito" data-id="${x.id}">Ver</button></div></div>`).join('')}`;
     return h + ordens();
@@ -215,6 +264,8 @@ export function criarPainel(el, jogo) {
     const b = ev.target.closest('button[data-a]'); if (!b) return; const id = +b.dataset.id, a = b.dataset.a;
     if (a === 'retrato') return id && jogo.abrirRetrato(id); if (a === 'tec') return jogo.abrirTec(b.dataset.t); if (a === 'fechar') return jogo.selecionar(0); if (a === 'dominio') return jogo.verDominio(id); if (a === 'pais') return jogo.verPais(id); if (a === 'ir') return jogo.selecionar(id, true); if (a === 'exercito') { const p = jogo.base.prov[jogo.T.exercito[id].provincia_id]; jogo.selecionar(p.id, true); return jogo.selecionarExercito(id); }
     if (a === 'mirar') { jogo.mirar(!jogo.mirando); return mostrar(); }
+    if (a === 'aba') return jogo.abrirAba(b.dataset.k);
+    if (a === 'atras') return atras();
     if (a === 'lv-max') { const c = el.querySelector('#' + b.dataset.c); c.value = id; c.dispatchEvent(new Event('input', { bubbles: true })); return; }
     b.disabled = true;
     if (a === 'cancelar') await jogo.mandar('ordens/cancelar', { id, faccao: jogo.eu });
@@ -230,6 +281,8 @@ export function criarPainel(el, jogo) {
     el.querySelector('#lv-custo').textContent = i + c ? `${num(i + c)} homens; manutenção de ${num(i * (prim(f, 'MANUT_MIL_INF') ?? 0) + c * (prim(f, 'MANUT_MIL_CAV') ?? 0))} por turno, até desmobilizar.` : 'Escolha quantos homens convocar (mínimo 100 no total).';
   });
   let chave = '';
-  function mostrar() { const k = `${jogo.eu}/${jogo.nivel}/${jogo.selF}/${jogo.selE}/${jogo.sel}/${jogo.exercito}`, y = k === chave ? el.scrollTop : 0; chave = k; el.innerHTML = jogo.exercito ? exercito(jogo.exercito) : jogo.nivel === 3 && jogo.sel ? provincia(jogo.sel) : jogo.nivel === 2 ? dominioP(jogo.selE) : faccao(jogo.nivel === 1 ? jogo.selF : jogo.eu); el.scrollTop = y; }
+  function mostrar() { const k = `${jogo.eu}/${jogo.nivel}/${jogo.selF}/${jogo.selE}/${jogo.sel}/${jogo.exercito}`, y = k === chave ? el.scrollTop : 0;
+    if (k !== chave && ultimo && !voltando && ultimo.eu === jogo.eu) { hist.push(ultimo); if (hist.length > 30) hist.shift(); } if (ultimo?.eu !== jogo.eu) hist.length = 0;
+    chave = k; ultimo = { eu: jogo.eu, nivel: jogo.nivel, selP: jogo.selP, exercito: jogo.exercito }; el.innerHTML = jogo.exercito ? exercito(jogo.exercito) : jogo.nivel === 3 && jogo.sel ? provincia(jogo.sel) : jogo.nivel === 2 ? dominioP(jogo.selE) : faccao(jogo.nivel === 1 ? jogo.selF : jogo.eu); el.scrollTop = y; }
   return { mostrar };
 }

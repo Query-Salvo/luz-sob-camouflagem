@@ -13,6 +13,7 @@
 <link rel="modulepreload" href="js/modos.js">
 <link rel="modulepreload" href="js/tecnologia.js">
 <link rel="modulepreload" href="js/painel.js">
+<link rel="modulepreload" href="js/interface.js">
 <link rel="modulepreload" href="js/letreiro.js">
 <link rel="modulepreload" href="js/glsl.js">
 <link rel="modulepreload" href="js/estradas3d.js">
@@ -39,28 +40,34 @@
   <div id="cofre"></div>
   <div class="turnos">
     <label title="As facções sem ordens suas recebem ordens simples de teste"><input type="checkbox" id="simular" checked> Outras facções agem</label>
-    <button id="abrir-tec">Tecnologia</button>
-    <button id="abrir-retratos">Personagens</button>
+    <button id="abrir-tec" title="Árvore de tecnologia (tecla T)">Tecnologia</button>
+    <button id="abrir-retratos" title="Personagens e retratos (tecla P)">Personagens</button>
+    <button id="abrir-comparar" title="Comparar todas as facções (tecla C)">Comparar</button>
     <button id="abrir-batalha" onclick="location.href = 'batalha.html'" title="Teste de batalha, separado da partida">Batalha</button>
     <button id="abrir-manual" onclick="location.href = 'manual.html'" title="Como o jogo funciona">Manual</button>
     <button id="voltar" title="Desfazer o último turno">Voltar turno</button>
     <button id="auto" aria-pressed="false" title="Passar um turno a cada 3 segundos">Automático</button>
-    <button id="passar" class="forte">Passar turno</button>
+    <button id="passar" class="forte" title="Passar o turno (Shift + Enter)">Passar turno</button>
+    <button id="abrir-atalhos" title="Atalhos do teclado (tecla ?)" aria-label="Atalhos do teclado">?</button>
   </div>
 </header>
 
 <nav id="lado" aria-label="Modos de mapa">
   <input id="busca" type="search" placeholder="Buscar província" list="nomes" aria-label="Buscar província" autocomplete="off"><datalist id="nomes"></datalist>
   <div id="modos"></div>
+  <details id="caixa-resumo" open><summary>Resumo</summary><div id="resumo"></div></details>
   <details id="caixa-legenda" open><summary>Legenda</summary><ul id="legenda"></ul></details>
-  <details><summary>Relações entre facções</summary><div id="relacoes"></div></details>
-  <details><summary>Camadas</summary><div id="camadas"></div></details>
+  <details id="caixa-relacoes"><summary>Relações entre facções</summary><div id="relacoes"></div></details>
+  <details id="caixa-camadas"><summary>Camadas</summary><div id="camadas"></div></details>
 </nav>
 
+<div id="alertas" role="region" aria-label="Alertas" hidden></div>
 <aside id="painel" aria-live="polite"></aside>
 <section id="diario" aria-label="Acontecimentos"></section>
 <section id="tecnologia" role="dialog" aria-modal="true" aria-labelledby="tit-tec" hidden></section>
 <section id="retratos" role="dialog" aria-modal="true" aria-labelledby="tit-ret" hidden></section>
+<section id="comparar" role="dialog" aria-modal="true" aria-labelledby="tit-comp" hidden></section>
+<div id="atalhos" role="dialog" aria-modal="true" aria-labelledby="tit-atalhos" hidden></div>
 <div id="dica" hidden></div>
 <div id="aviso" role="status" hidden></div>
 <div id="carga"><div><strong>Luz Sob Camouflagem</strong><p id="carga-texto">Abrindo o mapa…</p><progress id="carga-barra" max="1" value="0"></progress></div></div>
