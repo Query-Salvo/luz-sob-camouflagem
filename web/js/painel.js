@@ -74,10 +74,13 @@ export function criarPainel(el, jogo) {
   }
   // ---------- levas: milícia do núcleo e dos vassalos
   function levas(f, e, minha) {
-    const ja = pend().some(o => o.tipo === 'convocar'), livres = e.levas_inf + e.levas_cav, P = k => prim(f, k) ?? 0;
-    const custo = e.levas_inf * P('MANUT_MIL_INF') + e.levas_cav * P('MANUT_MIL_CAV');
+    const ordens = pend().filter(o => o.tipo === 'convocar'), livres = e.levas_inf + e.levas_cav, P = k => prim(f, k) ?? 0;
+    // as ordens pendentes já contam: o que falta convocar desconta o que está na fila
+    const fila = ordens.reduce((s, o) => { const d = JSON.parse(o.dados); return [s[0] + (d.inf ?? 0), s[1] + (d.cav ?? 0)]; }, [0, 0]), li = Math.max(0, e.levas_inf - fila[0]), lc = Math.max(0, e.levas_cav - fila[1]);
+    const campo = (id, max, rot, custo) => `<label class="sub" style="display:block;margin:4px 0">${rot} (até ${num(max)}, ${num(custo)} por homem por turno)<br><input id="${id}" type="number" min="0" max="${max}" step="100" value="0" style="width:120px"> <button data-a="lv-max" data-id="${max}" data-c="${id}">Tudo</button></label>`;
     return `<h3>Levas</h3>` + dl([['Infantaria (núcleo e vassalos)', num(e.levies_inf + e.levies_inf_vas)], ['Cavalaria (núcleo e vassalos)', num(e.levies_cav + e.levies_cav_vas)], ['Convocadas', num(e.levas_inf_mob + e.levas_cav_mob)], ['Por convocar', num(livres)], ...(e.manut_levas ? [['Manutenção das convocadas', num(e.manut_levas)]] : [])]) +
-      (minha ? (ja ? '<p class="sub">Convocação ordenada: as levas se reúnem na capital quando o turno passar.</p>' : livres >= 100 ? `<button class="forte" data-a="convocar">Convocar as levas</button><p class="sub">Reúne ${num(e.levas_inf)} de infantaria e ${num(e.levas_cav)} de cavalaria na capital, prontos no próximo turno. Manutenção: ${num(custo)} por turno, até desmobilizar.</p>` : '<p class="sub">Todas as levas já foram convocadas.</p>') : '');
+      (!minha ? '' : (ordens.length ? `<p class="sub">Na fila: ${num(fila[0])} de infantaria e ${num(fila[1])} de cavalaria, que se reúnem na capital quando o turno passar (cancele na lista de ordens).</p>` : '') +
+        (li + lc >= 100 ? campo('lv-inf', li, 'Infantaria', P('MANUT_MIL_INF')) + campo('lv-cav', lc, 'Cavalaria', P('MANUT_MIL_CAV')) + `<p class="sub" id="lv-custo">Escolha quantos homens convocar (mínimo 100 no total).</p><button class="forte" data-a="convocar">Convocar as levas</button>` : '<p class="sub">Não há levas por convocar.</p>'));
   }
   // 1º clique: o país inteiro (sem clique: a facção em jogo)
   function faccao(fid = jogo.eu) {
@@ -145,13 +148,19 @@ export function criarPainel(el, jogo) {
     const b = ev.target.closest('button[data-a]'); if (!b) return; const id = +b.dataset.id, a = b.dataset.a;
     if (a === 'retrato') return id && jogo.abrirRetrato(id); if (a === 'tec') return jogo.abrirTec(b.dataset.t); if (a === 'fechar') return jogo.selecionar(0); if (a === 'dominio') return jogo.verDominio(id); if (a === 'pais') return jogo.verPais(id); if (a === 'ir') return jogo.selecionar(id, true); if (a === 'exercito') { const p = jogo.base.prov[jogo.T.exercito[id].provincia_id]; jogo.selecionar(p.id, true); return jogo.selecionarExercito(id); }
     if (a === 'mirar') { jogo.mirar(!jogo.mirando); return mostrar(); }
+    if (a === 'lv-max') { const c = el.querySelector('#' + b.dataset.c); c.value = id; c.dispatchEvent(new Event('input', { bubbles: true })); return; }
     b.disabled = true;
     if (a === 'cancelar') await jogo.mandar('ordens/cancelar', { id, faccao: jogo.eu });
     if (a === 'explorar') await jogo.ordenar('explorar', { provincia: id }); if (a === 'melhorar') await jogo.ordenar('melhorar', { construcao: id });
     if (a === 'construir') await jogo.ordenar('construir', { provincia: id, receita: +el.querySelector('#rec').value });
-    if (a === 'dip') await jogo.ordenar('diplomacia', JSON.parse(b.dataset.d)); if (a === 'convocar') await jogo.ordenar('convocar', {}); if (a === 'desmob') await jogo.ordenar('desmobilizar', { exercito: id });
+    if (a === 'dip') await jogo.ordenar('diplomacia', JSON.parse(b.dataset.d)); if (a === 'convocar') { const q = k => Math.max(0, Math.round(+el.querySelector(k).value || 0)); await jogo.ordenar('convocar', { inf: q('#lv-inf'), cav: q('#lv-cav') }); } if (a === 'desmob') await jogo.ordenar('desmobilizar', { exercito: id });
     if (a === 'recrutar') await jogo.ordenar('recrutar', { provincia: id, tropa: el.querySelector('#tropa').value, quantidade: Math.round(+el.querySelector('#qtd').value) });
     b.disabled = false;
+  });
+  // custo das levas enquanto o jogador digita
+  el.addEventListener('input', ev => {
+    if (ev.target.id !== 'lv-inf' && ev.target.id !== 'lv-cav') return; const f = jogo.eu, q = k => Math.max(0, Math.round(+el.querySelector(k)?.value || 0)), i = q('#lv-inf'), c = q('#lv-cav');
+    el.querySelector('#lv-custo').textContent = i + c ? `${num(i + c)} homens; manutenção de ${num(i * (prim(f, 'MANUT_MIL_INF') ?? 0) + c * (prim(f, 'MANUT_MIL_CAV') ?? 0))} por turno, até desmobilizar.` : 'Escolha quantos homens convocar (mínimo 100 no total).';
   });
   let chave = '';
   function mostrar() { const k = `${jogo.eu}/${jogo.nivel}/${jogo.selF}/${jogo.selE}/${jogo.sel}/${jogo.exercito}`, y = k === chave ? el.scrollTop : 0; chave = k; el.innerHTML = jogo.exercito ? exercito(jogo.exercito) : jogo.nivel === 3 && jogo.sel ? provincia(jogo.sel) : jogo.nivel === 2 ? dominioP(jogo.selE) : faccao(jogo.nivel === 1 ? jogo.selF : jogo.eu); el.scrollTop = y; }

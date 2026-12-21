@@ -127,3 +127,11 @@ test('levas: convocar forma exércitos na capital, custa manutenção de milíci
   assert.ok(e1.manut_levas > 0 && e1.reservas >= e0.reservas); assert.ok(p.ordenar(CAL, 'desmobilizar', { exercito: Object.values(T().exercito).find(x => !x.leva && x.faccao_id === CAL)?.id ?? 0 }).erro);
   for (const x of lv) assert.ok(p.ordenar(CAL, 'desmobilizar', { exercito: x.id }).ok); p.turno(); assert.equal(economia(p.base, p.estado)[CAL].manut_levas, 0);
 });
+test('levas: o jogador escolhe quantas convocar', () => {
+  const { p } = nova(), T = () => p.estado.tabelas, e0 = economia(p.base, p.estado)[CAL];
+  assert.ok(p.ordenar(CAL, 'convocar', { inf: 50, cav: 0 }).erro); assert.ok(p.ordenar(CAL, 'convocar', { inf: e0.levas_inf + 1, cav: 0 }).erro); assert.ok(p.ordenar(CAL, 'convocar', { inf: -5, cav: 200 }).erro);
+  assert.ok(p.ordenar(CAL, 'convocar', { inf: 5000, cav: 300 }).ok); assert.ok(p.ordenar(CAL, 'convocar', { inf: e0.levas_inf - 5000 + 1, cav: 0 }).erro);   // a fila já conta
+  assert.ok(p.ordenar(CAL, 'convocar', { inf: 1000, cav: 0 }).ok); p.turno();
+  const lv = Object.values(T().exercito).filter(x => x.leva && x.faccao_id === CAL), e1 = economia(p.base, p.estado)[CAL];
+  assert.equal(lv.find(x => /infantaria/i.test(x.tipo)).efetivo, 6000); assert.equal(lv.find(x => /cavalaria/i.test(x.tipo)).efetivo, 300); assert.ok(e1.levas_inf > e0.levas_inf - 6000 - 1);
+});
