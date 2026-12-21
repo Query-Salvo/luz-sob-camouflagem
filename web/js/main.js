@@ -19,7 +19,7 @@ const guarda = (k, v) => { try { if (v === undefined) return JSON.parse(localSto
 const jogo = {
   modo: MODOS[0], sel: 0, exercito: 0, mirando: false, eu: 1, foco: 0,
   ver: { nomes: true, exercitos: true, grupo: true, caravanas: !calmo, nuvens: !calmo, cid3d: true, est3d: true, arvores: true, tres: true, animar: !calmo, ...guarda('ver') },
-  lista(t) { return this._l[t] ??= Object.values(this.T[t]); },
+  lista(t) { return this._l[t] ??= Object.values(this.T[t] ?? {}); },
   versao: 0, renovar() { this.versao++; this._l = {}; this._eco = null; this.cidades = Object.values(this.T.cidade); this.porRank = this.base ? [...this.cidades].sort((a, b) => this.base.rank[b.rank].ordem - this.base.rank[a.rank].ordem || b.populacao - a.populacao) : []; },
   get eco() { return this._eco ??= economia(this.base, this.estado); },
   camera: criarCamera(),
@@ -74,11 +74,23 @@ function topo() {
   const bloco = (r, v, k = '', x = '') => `<div class="${x}"><span>${r}</span><b class="${k}">${v}</b></div>`;
   $('cofre').innerHTML = bloco('Tesouro', num(f.tesouro), f.tesouro < 0 ? 'ruim' : '') + bloco('Lucro por turno', (e.lucro >= 0 ? '+' : '−') + num(Math.abs(e.lucro)), e.lucro >= 0 ? 'bom' : 'ruim') + (gasto ? bloco('Em ordens', '−' + num(gasto)) : '') + bloco('População', num(e.populacao), '', 'extra') + bloco('Reservas', num(e.reservas), '', 'extra');
 }
+const imp = e => ['diplomacia', 'alerta', 'recusada'].includes(e.tipo) ? 0 : e.faccao_id === jogo.eu ? 1 : 2, porImportancia = (a, b) => b.turno - a.turno || imp(a) - imp(b);
 function diario() {
-  let t = 0; $('diario').innerHTML = jogo.eventos.length ? jogo.eventos.slice(0, 150).map(e => { const cab = e.turno !== t ? `<h4>Turno ${t = e.turno}</h4>` : ''; return `${cab}<button class="${e.faccao_id === jogo.eu ? 'meu ' : ''}${e.tipo === 'alerta' || e.tipo === 'recusada' ? 'alerta' : ''}" data-p="${+(e.dados?.provincia ?? 0)}" ${e.tipo === 'tecnologia' ? `data-t="${esc(e.dados.tecnologia)}"` : ''} ${e.dados?.personagem ? `data-r="${+e.dados.personagem}"` : ''}>${esc(e.texto)}</button>`; }).join('') : '<p class="sub">Nada aconteceu ainda. Dê suas ordens e passe o turno.</p>';
+  // em cada turno, primeiro a diplomacia e os alertas, depois o que é da facção em jogo, depois o resto
+  const outra = e => e.dados?.faccoes?.find(f => f !== jogo.eu) ?? 0;
+  let t = 0; $('diario').innerHTML = jogo.eventos.length ? [...jogo.eventos].sort(porImportancia).slice(0, 150).map(e => { const cab = e.turno !== t ? `<h4>Turno ${t = e.turno}</h4>` : ''; return `${cab}<button class="${e.faccao_id === jogo.eu || e.dados?.faccoes?.includes(jogo.eu) ? 'meu ' : ''}${e.tipo === 'alerta' || e.tipo === 'recusada' ? 'alerta' : ''}" data-p="${+(e.dados?.provincia ?? 0)}" ${e.tipo === 'diplomacia' ? `data-f="${+outra(e)}"` : ''} ${e.tipo === 'tecnologia' ? `data-t="${esc(e.dados.tecnologia)}"` : ''} ${e.dados?.personagem ? `data-r="${+e.dados.personagem}"` : ''}>${esc(e.texto)}</button>`; }).join('') : '<p class="sub">Nada aconteceu ainda. Dê suas ordens e passe o turno.</p>';
 }
 async function recarregar() { const e = await pega('api/estado'); jogo.estado = e; jogo.T = e.tabelas; jogo.eventos = e.eventos; jogo.historico = e.historico; jogo.renovar(); if (camadas) { politica(); pintar(700); tudo(); } }
-function tudo() { if (jogo.exercito && !jogo.T.exercito[jogo.exercito]) jogo.exercito = 0; topo(); diario(); legenda(); painel.mostrar(); arvore.mostrar(); }
+function tudo() { if (jogo.exercito && !jogo.T.exercito[jogo.exercito]) jogo.exercito = 0; topo(); diario(); legenda(); relacoes(); painel.mostrar(); arvore.mostrar(); }
+// todas as relações ativas e propostas, agrupadas por tipo; o nome leva ao país
+function relacoes() {
+  const T = jogo.T, l = jogo.lista('relacao'), n = id => `<button class="link" data-f="${id}">${esc(T.faccao[id]?.nome ?? '?')}</button>`, grupo = (t, ls) => ls.length ? `<h4>${t} (${ls.length})</h4><ul>${ls.join('')}</ul>` : '';
+  const ativas = t => l.filter(r => r.situacao === 'ativa' && r.tipo === t), par = r => `<li>${n(r.a)} e ${n(r.b)}</li>`;
+  $('relacoes').innerHTML = !l.length ? '<p>Nenhuma relação entre facções ainda. Clique num país e use a seção Diplomacia do painel.</p>' :
+    grupo('Guerras', ativas('guerra').map(r => `<li>${n(r.a)} contra ${n(r.b)}</li>`)) + grupo('Vassalagens', ativas('vassalagem').map(r => `<li>${n(r.a)}, vassalo de ${n(r.b)}</li>`)) + grupo('Alianças', ativas('alianca').map(par)) +
+    grupo('Alianças defensivas', ativas('defensiva').map(par)) + grupo('Rivalidades', ativas('rival').map(r => `<li>${n(r.a)} declarou ${n(r.b)} rival</li>`)) + grupo('Acordos comerciais', ativas('comercio').map(par)) +
+    grupo('Propostas esperando resposta', l.filter(r => r.situacao === 'proposta').map(r => `<li>${n(r.proposta_por)} → ${n(r.proposta_por === r.a ? r.b : r.a)}: ${{ alianca: 'aliança', defensiva: 'aliança defensiva', comercio: 'acordo comercial', paz: 'paz', vassalagem: r.proposta_por === r.a ? 'oferece vassalagem' : 'exige vassalagem' }[r.tipo]}</li>`));
+}
 // Cada mensagem traz só o que mudou. Se faltar alguma, busca tudo de novo.
 async function chegou(m) {
   mexer();
@@ -88,9 +100,9 @@ async function chegou(m) {
   if (m.voltou || m.revisao !== jogo.estado.revisao + 1) { await recarregar(); return retratos?.chegou({ voltou: true }); }
   const agora = performance.now(); jogo.estado.revisao = m.revisao; jogo.estado.turno = m.turno; let dono = !!m.delta.entidade;
   for (const t in m.delta) { for (const l of m.delta[t].mudou) { const a = jogo.T[t][l.id]; if (t === 'provincia' && a && (a.exploracao !== l.exploracao || a.prosperidade !== l.prosperidade || a.entidade_id !== l.entidade_id)) { desenho.acender(l.id, agora); dono ||= a.entidade_id !== l.entidade_id; } jogo.T[t][l.id] = l; } for (const i of m.delta[t].saiu) delete jogo.T[t][i]; }
-  jogo.renovar(); jogo.eventos = [...[...m.eventos].reverse(), ...jogo.eventos].slice(0, 300); jogo.historico.push(...m.historico);
+  jogo.renovar(); jogo.eventos = [...[...m.eventos].reverse(), ...jogo.eventos].sort(porImportancia).slice(0, 300); jogo.historico.push(...m.historico);
   for (const e of m.eventos) { if (e.tipo === 'marcha' && !calmo) camadas.marchar(e.dados.exercito, e.dados.passos, agora); else if (e.dados?.provincia) desenho.acender(e.dados.provincia, agora); }
-  if (dono) politica(); if (m.delta.provincia || dono || m.delta.cidade) pintar(900); tudo(); retratos?.chegou(m);
+  if (dono) politica(); if (m.delta.provincia || dono || m.delta.cidade || (m.delta.relacao && jogo.modo.id === 'diplomacia')) pintar(900); tudo(); retratos?.chegou(m);
 }
 
 // ---------- controles
@@ -134,10 +146,11 @@ function controles() {
   fecha(); estreito.onchange = () => { if (estreito.matches) fecha(); else caixas[0].open = true; }; for (const d of caixas) d.addEventListener('toggle', () => d.open && fecha(d)); tela.addEventListener('pointerdown', () => fecha());
   const opcoes = npc => jogo.lista('faccao').filter(f => !!f.npc === npc).sort((a, b) => npc ? a.nome.localeCompare(b.nome, 'pt-BR') : a.id - b.id).map(f => `<option value="${f.id}">${esc(f.nome)}</option>`).join(''), dosNpcs = opcoes(true);
   $('faccao').innerHTML = `<optgroup label="Jogadores">${opcoes(false)}</optgroup>` + (dosNpcs && `<optgroup label="NPCs">${dosNpcs}</optgroup>`); $('faccao').value = jogo.eu;
-  $('faccao').onchange = e => { jogo.eu = +e.target.value; guarda('eu', jogo.eu); const p = jogo.base.prov[jogo.T.faccao[jogo.eu].capital_id]; jogo.selecionar(0); voarPara(p.x, p.y, Math.max(C.zoom, 1.8)); topo(); diario(); };
+  $('faccao').onchange = e => { jogo.eu = +e.target.value; guarda('eu', jogo.eu); const p = jogo.base.prov[jogo.T.faccao[jogo.eu].capital_id]; jogo.selecionar(0); if (jogo.modo.id === 'diplomacia') { pintar(500); legenda(); } voarPara(p.x, p.y, Math.max(C.zoom, 1.8)); topo(); diario(); };
   const porNome = new Map(Object.values(jogo.base.prov).map(p => [p.nome.toLowerCase(), p.id])); $('nomes').innerHTML = [...Object.values(jogo.base.prov)].map(p => `<option value="${esc(p.nome)}">`).join('');
   $('busca').onchange = e => { const q = e.target.value.trim().toLowerCase(); if (!q) return; const id = porNome.get(q) ?? [...porNome].find(([k]) => k.startsWith(q))?.[1]; if (id) { jogo.selecionar(id, true); e.target.value = ''; e.target.blur(); } else avisar('Nenhuma província com esse nome.'); };
-  $('diario').onclick = e => { const { p: q, t, r } = e.target.dataset ?? {}, p = +q; if (r) jogo.abrirRetrato(+r); else if (t) jogo.abrirTec(t); else if (p) jogo.selecionar(p, true); };
+  $('relacoes').onclick = e => { const f = +e.target.dataset.f; if (f) jogo.verPais(f); };
+  $('diario').onclick = e => { const { p: q, t, r, f } = e.target.dataset ?? {}, p = +q; if (+f) jogo.verPais(+f); else if (r) jogo.abrirRetrato(+r); else if (t) jogo.abrirTec(t); else if (p) jogo.selecionar(p, true); };
   let ocupado = false, auto = null; const passar = async () => { if (ocupado) return {}; ocupado = true; $('passar').disabled = true; const r = await jogo.mandar('turno', { simular: $('simular').checked, eu: jogo.eu }); ocupado = false; $('passar').disabled = false; return r; };
   $('passar').onclick = passar; $('voltar').onclick = async () => { const r = await jogo.mandar('turno/voltar', {}); if (r.ok) avisar('De volta ao turno ' + r.turno + '.'); };
   const parar = () => { clearInterval(auto); auto = null; $('auto').setAttribute('aria-pressed', false); };

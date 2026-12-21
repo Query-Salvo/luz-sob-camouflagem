@@ -13,12 +13,29 @@ const n = x => Math.round(x).toLocaleString('pt-BR');
 const conta = (c, f) => { const r = {}; for (const p of c.lista('provincia')) { const k = f(p); if (k) r[k] = (r[k] ?? 0) + 1; } return Object.entries(r).sort((a, b) => b[1] - a[1]); };
 const faixas = (nivel, pal, max) => Object.values(nivel).map(l => [css(escala(pal, (l.nivel - 1) / (max - 1))), `${l.nivel}. ${l.nome}`]);
 
+// Diplomacia: cada facção pintada pela relação com a facção em jogo (a mais grave vence)
+export const REL = { eu: ['#d9a62e', 'Sua facção'], guerra: ['#b3262e', 'Em guerra'], suserano: ['#5b3585', 'Seu suserano'], vassalo: ['#9b72cf', 'Facção vassala sua'], alianca: ['#3f8f4e', 'Aliada'], defensiva: ['#93c47d', 'Aliada defensiva'], rival: ['#e08a3a', 'Rival'], comercio: ['#4f86c4', 'Acordo comercial'], neutro: ['#d8cfbd', 'Sem relação'] };
+const GRAVE = ['guerra', 'suserano', 'vassalo', 'alianca', 'defensiva', 'rival', 'comercio'];
+export function relacoesCom(c, eu = c.eu) {
+  const k = `${c.versao}/${eu}`; if (c._dipK === k) return c._dip; const m = {};
+  for (const r of c.lista('relacao')) {
+    if (r.situacao !== 'ativa' || (r.a !== eu && r.b !== eu)) continue; const o = r.a === eu ? r.b : r.a, t = r.tipo === 'vassalagem' ? (r.a === eu ? 'suserano' : 'vassalo') : r.tipo;
+    if (!m[o] || GRAVE.indexOf(t) < GRAVE.indexOf(m[o])) m[o] = t;
+  }
+  c._dipK = k; return c._dip = m;
+}
+const relDe = (p, c) => { const e = c.T.entidade[p.entidade_id], f = e.faccao_id; return !f ? null : f === c.eu ? 'eu' : relacoesCom(c)[f] ?? 'neutro'; };
 const capitalDe = (p, c) => { const f = c.T.faccao[c.T.entidade[p.entidade_id].faccao_id]; return f?.capital_id === p.id ? f : null; };     // capital de NPC pequeno pode ser só uma vila
 export const MODOS = [
   { id: 'politico', nome: 'Político', fronteira: 1,
     cor(p, c) { const e = c.T.entidade[p.entidade_id], f = c.T.faccao[e.faccao_id]; if (!f) return VAZIO; const b = hex(f.cor); return e.tipo === 'núcleo' ? cheia(b, 215) : cheia(mix(b, [244, 234, 212], .42), 205); },
     valor: (p, c) => { const e = c.T.entidade[p.entidade_id], f = c.T.faccao[e.faccao_id]; return !f ? 'Sem facção' : e.tipo === 'núcleo' ? f.nome : `${e.nome}, vassalo de ${f.nome}`; },
     legenda: c => { const fs = c.lista('faccao'), npcs = fs.filter(f => f.npc).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR')), l = f => [f.cor, f.nome]; return [...fs.filter(f => !f.npc).map(l), ...(c.lista('entidade').some(e => !e.faccao_id) ? [['#ece2cc', 'Sem facção']] : []), ...(npcs.length ? [[null, `NPCs (${npcs.length})`], ...npcs.map(l)] : [])]; }, nota: 'Tom claro: vassalos.' },
+  { id: 'diplomacia', nome: 'Diplomacia', fronteira: 1,
+    cor(p, c) { const r = relDe(p, c); if (!r) return VAZIO; const b = hex(REL[r][0]); return c.T.entidade[p.entidade_id].tipo === 'núcleo' ? cheia(b, 220) : cheia(mix(b, [244, 234, 212], .35), 210); },
+    valor: (p, c) => { const r = relDe(p, c), f = c.T.faccao[c.T.entidade[p.entidade_id].faccao_id]; return !r ? 'Sem facção' : `${f.nome}: ${REL[r][1].toLowerCase()}`; },
+    legenda: c => { const m = relacoesCom(c), n = {}; for (const t of Object.values(m)) n[t] = (n[t] ?? 0) + 1; return Object.entries(REL).filter(([k]) => k === 'eu' || k === 'neutro' || n[k]).map(([k, [cor, t]]) => [cor, k === 'eu' || k === 'neutro' ? t : `${t} (${n[k]})`]); },
+    nota: 'Relações da facção em jogo. Os vassalos de domínio aparecem mais claros. A lista completa está em "Relações entre facções", logo abaixo.' },
   { id: 'materia', nome: 'Matéria-prima', cor: (p, c) => cheia(hex(c.base.bem[p.bem].cor), 235), valor: p => p.bem, legenda: c => conta(c, p => p.bem).map(([k, q]) => [c.base.bem[k].cor, `${k} (${q})`]) },
   { id: 'prosperidade', nome: 'Prosperidade', cor: p => cheia(escala(VERDE, (p.prosperidade - 1) / 9), 230), valor: (p, c) => `${p.prosperidade}. ${c.base.nivelP[p.prosperidade].nome}`, legenda: c => faixas(c.base.nivelP, VERDE, 10) },
   { id: 'exploracao', nome: 'Exploração', cor: p => cheia(escala(OCRE, (p.exploracao - 1) / 5), 230), valor: (p, c) => `${p.exploracao}. ${c.base.nivelE[p.exploracao].nome}`, legenda: c => faixas(c.base.nivelE, OCRE, 6) },

@@ -38,9 +38,13 @@ export function gravar(db, estado, delta) {
   for (const t of [...ESTADO].reverse()) for (const id of delta[t]?.saiu ?? []) db.prepare(`DELETE FROM ${t} WHERE id = ?`).run(id);
   for (const t of ESTADO) {
     const ls = delta[t]?.mudou; if (!ls?.length) continue;
-    const c = Object.keys(ls[0]);
-    const q = db.prepare(`INSERT INTO ${t} (${c}) VALUES (${c.map(() => '?')}) ON CONFLICT (id) DO UPDATE SET ${c.filter(k => k !== 'id').map(k => `${k} = excluded.${k}`)}`);
-    for (const l of ls) q.run(...c.map(k => l[k]));
+    // linhas de fotos antigas podem não ter colunas novas: cada formato de linha tem seu comando, e a coluna que falta fica com o padrão do banco
+    const qs = new Map();
+    for (const l of ls) {
+      const c = Object.keys(l).filter(k => l[k] !== undefined), k = c.join();
+      if (!qs.has(k)) qs.set(k, db.prepare(`INSERT INTO ${t} (${c}) VALUES (${c.map(() => '?')}) ON CONFLICT (id) DO UPDATE SET ${c.filter(k => k !== 'id').map(k => `${k} = excluded.${k}`)}`));
+      qs.get(k).run(...c.map(k => l[k]));
+    }
   }
   db.prepare('UPDATE partida SET turno = ?, revisao = ?').run(estado.turno, estado.revisao);
 }
@@ -50,7 +54,8 @@ export function anotar(db, eventos) {
     return { id: Number(r.lastInsertRowid), ...e };
   });
 }
-export const ultimosEventos = (db, n = 80) => db.prepare('SELECT * FROM evento ORDER BY id DESC LIMIT ?').all(n).map(e => ({ ...e, dados: e.dados && JSON.parse(e.dados) }));
+// os últimos acontecimentos, mais os diplomáticos e alertas recentes, que num turno cheio de obras sumiriam
+export const ultimosEventos = (db, n = 80) => db.prepare(`SELECT * FROM (SELECT * FROM evento ORDER BY id DESC LIMIT ?) UNION SELECT * FROM (SELECT * FROM evento WHERE tipo IN ('diplomacia', 'alerta', 'recusada') ORDER BY id DESC LIMIT 60) ORDER BY id DESC`).all(n).map(e => ({ ...e, dados: e.dados && JSON.parse(e.dados) }));
 export const historico = db => todas(db, 'historico');
 export function guardarFoto(db, estado) { db.prepare('INSERT OR REPLACE INTO foto_turno VALUES (?, ?)').run(estado.turno, JSON.stringify(estado.tabelas)); }
 export function lerFoto(db, turno) { const f = db.prepare('SELECT estado FROM foto_turno WHERE turno = ?').get(turno); return f && JSON.parse(f.estado); }

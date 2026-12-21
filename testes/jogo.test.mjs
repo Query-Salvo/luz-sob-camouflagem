@@ -62,7 +62,7 @@ const mod = (T, alvo) => Object.values(T.modificador).filter(m => m.faccao_id ==
 test('todas as 129 tecnologias pesquisadas: contas continuam válidas', () => {
   const { p } = nova(); const e = structuredClone(p.estado); let i = 1e6;
   for (const t of Object.values(p.base.tec)) for (const x of t.efeitos) if (x.tipo === 'bonus') e.tabelas.modificador[++i] = { id: i, faccao_id: CAL, alvo: x.alvo, valor: x.valor, fonte: t.id, turnos_restantes: null };
-  const r = economia(p.base, e)[CAL]; for (const k in r) assert.ok(Number.isFinite(r[k]) && (k === 'lucro' || r[k] >= 0), k);
+  const r = economia(p.base, e)[CAL]; for (const k in r) if (k !== 'relacoes') assert.ok(Number.isFinite(r[k]) && (k === 'lucro' || r[k] >= 0), k);
 });
 test('partida antiga ganha a árvore sem perder o que foi jogado', () => {
   const { db, p } = nova(); p.turno({ simular: true }); db.exec("DELETE FROM pesquisa; DELETE FROM tecnologia_efeito; DELETE FROM tecnologia; UPDATE foto_turno SET estado = json_remove(estado, '$.pesquisa')");
@@ -82,7 +82,7 @@ test('partida antiga ganha os NPCs sem perder o que foi jogado, inclusive nos tu
   assert.deepEqual(completar(db), ['75 NPCs']); assert.equal(completar(db).length, 0); assert.equal(db.prepare('PRAGMA foreign_key_check').all().length, 0);
   const q = abrirPartida(db), b = q.estado.tabelas; assert.equal(q.estado.turno, 3); assert.equal(Object.keys(b.faccao).length, 90); assert.equal(Object.keys(b.cidade).length, Object.keys(P0.estado.tabelas.cidade).length);
   for (let f = 1; f <= 15; f++) assert.deepEqual(b.faccao[f], a.faccao[f]); for (const t of ['primitivo', 'modificador', 'pesquisa', 'tropa', 'exercito', 'obra']) assert.deepEqual(dele(b, t), dele(a, t)); for (const i in a.provincia) assert.equal(b.provincia[i].populacao, a.provincia[i].populacao);
-  const eco = economia(q.base, q.estado); for (const f in eco) for (const k in eco[f]) assert.ok(Number.isFinite(eco[f][k])); q.voltar(); assert.equal(Object.keys(q.estado.tabelas.faccao).length, 90); q.voltar(); assert.equal(Object.keys(q.estado.tabelas.faccao).length, 90); q.turno({ simular: true }); assert.equal(db.prepare('PRAGMA foreign_key_check').all().length, 0);
+  const eco = economia(q.base, q.estado); for (const f in eco) for (const k in eco[f]) if (k !== 'relacoes') assert.ok(Number.isFinite(eco[f][k])); q.voltar(); assert.equal(Object.keys(q.estado.tabelas.faccao).length, 90); q.voltar(); assert.equal(Object.keys(q.estado.tabelas.faccao).length, 90); q.turno({ simular: true }); assert.equal(db.prepare('PRAGMA foreign_key_check').all().length, 0);
 });
 test('terra livre de partida antiga passa ao vassalo que a recebeu na semente', () => {
   const { db } = nova(), terra = [1268, 1269, 1318, 1336, 1337, 1353]; db.exec(`INSERT INTO entidade VALUES (900, 'Região 131', 'livre', NULL, 1); UPDATE provincia SET entidade_id = 900 WHERE id IN (${terra}); DELETE FROM construcao WHERE cidade_id IN (1268, 1324)`);
@@ -98,4 +98,32 @@ test('30 turnos simulados: regras respeitadas e avisos ao vivo completos', () =>
   for (const c of Object.values(p.estado.tabelas.cidade)) { const k = Object.values(p.estado.tabelas.construcao).filter(x => x.cidade_id === c.id); assert.ok(k.length <= p.base.rank[c.rank].vagas); }
   for (const f of Object.values(p.estado.tabelas.faccao)) assert.ok(Number.isFinite(f.tesouro));
   console.log('turno mais lento:', Math.round(pior), 'ms');
+});
+test('diplomacia: propostas, NPC responde, guerra chama aliados, paz, custos', () => {
+  const { p } = nova(), T = () => p.estado.tabelas, F = Object.values(T().faccao), npc = F.filter(f => f.npc).slice(0, 2).map(f => f.id), SOL = id('Império do Sol Negro'), SUS = id('Susserania Áurea');
+  const ord = (f, d) => p.ordenar(f, 'diplomacia', d), ativas = () => Object.values(T().relacao).filter(r => r.situacao === 'ativa');
+  assert.ok(ord(CAL, { acao: 'propor', alvo: npc[0], tipo: 'alianca' }).ok); assert.ok(ord(CAL, { acao: 'propor', alvo: npc[0], tipo: 'alianca' }).erro);
+  assert.ok(ord(CAL, { acao: 'propor', alvo: npc[1], tipo: 'comercio' }).ok); assert.ok(ord(CAL, { acao: 'propor', alvo: SOL, tipo: 'defensiva' }).ok);
+  assert.ok(ord(CAL, { acao: 'propor', alvo: npc[1], tipo: 'vassalo' }).ok);       // NPC aceita vassalo...
+  assert.ok(ord(SUS, { acao: 'propor', alvo: npc[0], tipo: 'suserano' }).ok);     // ...mas não vira vassalo de ninguém
+  const antes = economia(p.base, p.estado)[CAL]; p.turno();
+  assert.equal(ativas().length, 3); assert.equal(Object.values(T().relacao).filter(r => r.situacao === 'proposta').length, 1);
+  assert.ok(ativas().some(r => r.tipo === 'vassalagem' && r.a === CAL && r.b === npc[1]));
+  const e = economia(p.base, p.estado)[CAL]; assert.ok(e.diplomacia > 0 && e.comercio_acordos > 0 && e.tributo_suserano > 0 && e.subsidio_suserano > 0); assert.equal(antes.diplomacia, 0);
+  assert.ok(Math.abs(e.lucro - (e.rendimentos - e.gastos)) < 1e-6);
+  const prop = Object.values(T().relacao).find(r => r.situacao === 'proposta'); assert.ok(p.ordenar(CAL, 'diplomacia', { acao: 'aceitar', id: prop.id }).erro);   // só o destinatário aceita
+  assert.ok(ord(SOL, { acao: 'aceitar', id: prop.id }).ok); assert.ok(ord(SUS, { acao: 'declarar', alvo: CAL, tipo: 'guerra' }).ok); p.turno();
+  const guerras = ativas().filter(r => r.tipo === 'guerra'); assert.deepEqual(guerras.map(r => r.b).sort((a, b) => a - b), [CAL, SOL, npc[0], npc[1]].sort((a, b) => a - b));   // aliados, defensivo e suserano entram
+  assert.ok(guerras.every(r => r.a === SUS)); assert.ok(ord(CAL, { acao: 'propor', alvo: SUS, tipo: 'alianca' }).erro);
+  assert.ok(ord(CAL, { acao: 'propor', alvo: SUS, tipo: 'paz' }).ok); p.turno(); const paz = Object.values(T().relacao).find(r => r.tipo === 'paz');
+  assert.ok(ord(SUS, { acao: 'aceitar', id: paz.id }).ok); p.turno(); assert.ok(!ativas().some(r => r.tipo === 'guerra' && (r.a === CAL || r.b === CAL)));
+  const rel = ativas().find(r => r.tipo === 'alianca'); assert.ok(ord(CAL, { acao: 'romper', id: rel.id }).ok); p.turno(); assert.ok(!T().relacao[rel.id]);
+});
+test('levas: convocar forma exércitos na capital, custa manutenção de milícia e desmobiliza', () => {
+  const { p } = nova(), T = () => p.estado.tabelas, e0 = economia(p.base, p.estado)[CAL];
+  assert.ok(e0.levas_inf > 1000 && e0.levas_cav > 100); assert.ok(p.ordenar(CAL, 'convocar', {}).ok); assert.ok(p.ordenar(CAL, 'convocar', {}).erro); p.turno();
+  const lv = Object.values(T().exercito).filter(x => x.leva && x.faccao_id === CAL), e1 = economia(p.base, p.estado)[CAL];
+  assert.equal(lv.length, 2); assert.ok(lv.every(x => x.provincia_id === T().faccao[CAL].capital_id)); assert.equal(lv.reduce((s, x) => s + x.efetivo, 0), Math.floor(e0.levies_inf + e0.levies_inf_vas) + Math.floor(e0.levies_cav + e0.levies_cav_vas));
+  assert.ok(e1.manut_levas > 0 && e1.reservas >= e0.reservas); assert.ok(p.ordenar(CAL, 'desmobilizar', { exercito: Object.values(T().exercito).find(x => !x.leva && x.faccao_id === CAL)?.id ?? 0 }).erro);
+  for (const x of lv) assert.ok(p.ordenar(CAL, 'desmobilizar', { exercito: x.id }).ok); p.turno(); assert.equal(economia(p.base, p.estado)[CAL].manut_levas, 0);
 });

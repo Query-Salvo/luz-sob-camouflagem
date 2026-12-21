@@ -14,6 +14,13 @@ const REGRA = [
   ['PESQUISA_CUSTO', 0.05, 'Ducados por habitante do núcleo, vezes a profundidade da tecnologia (proposta)'],
   ['PESQUISA_VAGAS', 2, 'Pesquisas ao mesmo tempo (proposta)'],
   ['ANOS_POR_TURNO', 1, 'Anos que os personagens envelhecem a cada turno. Aceita fração (proposta)'],
+  ['DIP_ALIANCA', 0.03, 'Custo diplomático por turno de uma aliança, por habitante do núcleo de cada lado (proposta)'],
+  ['DIP_DEFENSIVA', 0.015, 'Idem, aliança defensiva (proposta)'],
+  ['DIP_COMERCIO', 0.005, 'Idem, acordo comercial (proposta)'],
+  ['RENDA_COMERCIO', 0.5, 'Acordo comercial: parte do valor das matérias-primas do parceiro que vira renda (proposta)'],
+  ['DIP_RIVAL', 0.01, 'Idem, rivalidade; paga só quem declarou (proposta)'],
+  ['DIP_GUERRA', 0.04, 'Idem, guerra; pagam os dois lados (proposta)'],
+  ['TURNOS_PROPOSTA', 3, 'Turnos que uma proposta diplomática espera resposta (proposta)'],
   ['PRODUCAO_POR_MIL', 16, 'Para regiões sem facção'], ['PREMIO_IMPORTACAO', 0.25, 'Para regiões sem facção']
 ];
 const semente = () => JSON.parse(readFileSync(new URL('../semente/semente.json', import.meta.url), 'utf8')).tabelas;
@@ -41,6 +48,8 @@ export function completar(db) {
   if (!db.prepare('SELECT 1 FROM faccao WHERE npc = 1').get() && s.faccao.some(f => f.npc)) { terras((T, ult) => incorporarNpcs(T, s, ult)); feito.push(`${s.faccao.filter(f => f.npc).length} NPCs`); }
   const T = lerEstado(db).tabelas, dar = aEntregar(T, s);
   if (dar.length) { const novas = oficinas(T, s, dar); terras((T, ult) => entregar(T, dar, novas, ult)); feito.push(`${dar.length} províncias sem dono entregues a vassalos`); }
+  const faltam = REGRA.filter(([k]) => k !== 'ANOS_POR_TURNO' && !db.prepare('SELECT 1 FROM regra WHERE chave = ?').get(k));
+  if (faltam.length) { transacao(db, () => { for (const [chave, valor, nota] of faltam) db.prepare('INSERT INTO regra VALUES (?, ?, ?)').run(chave, valor, nota); }); feito.push(`regras novas: ${faltam.map(r => r[0]).join(', ')}`); }
   if (!db.prepare("SELECT 1 FROM regra WHERE chave = 'ANOS_POR_TURNO'").get()) {
     const turno = lerEstado(db).turno, novos = governantes(db, turno);
     transacao(db, () => {

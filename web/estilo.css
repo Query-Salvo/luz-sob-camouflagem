@@ -100,3 +100,9 @@ retrato-3d > img { object-fit: cover; animation: surge .35s; } retrato-3d[data-e
   #retratos { inset: 0; border-radius: 0; } .palco { width: auto; max-height: 46%; border-right: 0; border-bottom: 1px solid var(--linha); } .grande > * { width: min(100%, 26vh) !important; }
   .linha-ficha { grid-template-columns: 1fr; gap: 2px; } .cartoes { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); } #painel .rosto { width: 68px; height: 85px; }
 }
+
+/* diplomacia */
+button.link { background: none; border: 0; padding: 0; color: inherit; font: inherit; text-decoration: underline dotted; cursor: pointer; } button.link:hover { color: var(--mar); }
+#relacoes { font-size: 12px; max-height: 40vh; overflow: auto; } #relacoes h4 { margin: 8px 0 2px; font: 600 12px var(--serif); } #relacoes ul { margin: 0; padding-left: 16px; } #relacoes p { margin: 6px 0; }
+.acoes { display: flex; flex-wrap: wrap; gap: 4px; margin: 5px 0; } .acoes button { font-size: 12px; padding: 3px 7px; }
+.rel-guerra { border-left: 4px solid #b3262e; } .rel-vassalagem { border-left: 4px solid #5b3585; } .rel-alianca { border-left: 4px solid #3f8f4e; } .rel-defensiva { border-left: 4px solid #93c47d; } .rel-rival { border-left: 4px solid #e08a3a; } .rel-comercio { border-left: 4px solid #4f86c4; } .rel-proposta { border-left: 4px dashed #8b7a66; }

@@ -34,8 +34,9 @@ Versão de 20/12/2026.
 | **Batalha** | Abre a batalha campal |
 | Busca | Acha uma província pelo nome |
 | **Legenda** e **Camadas** | Explicam as cores e ligam ou desligam partes do mapa: visão em 3D, árvores, cidades e estradas em 3D, exércitos em grupo |
+| **Relações entre facções** | Lista todas as guerras, vassalagens, alianças, rivalidades, acordos comerciais e propostas. Clicar num nome leva ao país |
 
-**Modos de mapa:** Político, Matéria-prima, Prosperidade, Exploração, População, Cultura, Estradas, Cidades e Relevo.
+**Modos de mapa:** Político, Diplomacia (cada país pintado pela relação com a sua facção), Matéria-prima, Prosperidade, Exploração, População, Cultura, Estradas, Cidades e Relevo.
 
 **Três níveis de clique no mapa:**
 
@@ -157,6 +158,9 @@ Paço do governo, Castelo, Muralhas, Mercado, Templo, Porto e Quartel aparecem n
 | **Lucro das construções** | Soma do lucro das construções do núcleo |
 | **Tributos dos vassalos** | População do vassalo × 0,38 × nível de vassalagem |
 | **Comércio dos vassalos** | 25% do valor das matérias-primas dos vassalos |
+| **Acordos comerciais** | Para cada acordo: 50% do valor das matérias-primas do parceiro (seção 10A) |
+| **Tributo de facções vassalas** | Para cada facção vassala: população do núcleo dela × 0,38 |
+| **Subsídio do suserano** | Se a facção é vassala de outra: população do núcleo × 0,3, cheio |
 
 - **Centralização** = poder da coroa (16) + aptidão administrativa do governante × 0,5 + império × 0,3 + bônus.
 - **Taxa** = imposto base (5,4) + aptidão administrativa × 0,2 + bônus.
@@ -166,7 +170,9 @@ Paço do governo, Castelo, Muralhas, Mercado, Templo, Porto e Quartel aparecem n
 |---|---|
 | **Estabilidade** | População do núcleo × 0,2 × (1 − desconto de estabilidade) × (1 + bônus) |
 | **Vassalagem** | População dos vassalos × 0,3 × (1 − reputação) × (1 + bônus diplomáticos) |
-| **Exército** | Soldados de cada exército × manutenção do tipo de tropa |
+| **Diplomacia com facções** | Soma do custo de cada relação (seção 10A) e, para cada facção vassala, população dela × 0,3 × (1 − reputação) × (1 + bônus diplomáticos) |
+| **Tributo ao suserano** | Se a facção é vassala de outra: população do núcleo × 0,38 |
+| **Exércitos e levas** | Soldados de cada exército × manutenção do tipo de tropa; levas convocadas × manutenção de milícia (16 por infante, 32 por cavaleiro) |
 
 > **Lucro = rendimentos − gastos.** O lucro entra no tesouro a cada turno. Se o tesouro fica negativo, aparece um alerta.
 
@@ -188,6 +194,9 @@ Ao dar a ordem, o jogo já confere se ela vale, contando o dinheiro das ordens q
 | **Recrutar exército** | Cidade do núcleo | Custo do tipo × soldados | Na hora | Mínimo 100; não passa das reservas |
 | **Mover exército** | Exército seu | Grátis | Vários turnos | Só por terra |
 | **Pesquisar** | Árvore de tecnologia | Ver seção 8 | Ver seção 8 | 2 pesquisas ao mesmo tempo |
+| **Diplomacia** | Painel de outro país (1º clique) | Grátis; a relação custa por turno | No próximo turno | Seção 10A |
+| **Convocar as levas** | Painel da sua facção, seção Levas | Grátis; manutenção por turno | No próximo turno | Seção 10 |
+| **Desmobilizar levas** | Painel de um exército de levas | Grátis | No próximo turno | Só levas |
 
 Os prazos de construção (1 turno) e o limite de pesquisas são proposta.
 
@@ -198,13 +207,14 @@ Os prazos de construção (1 turno) e o limite de pesquisas são proposta.
 Ao passar o turno, as fases rodam nesta ordem:
 
 1. **Ordens:** executa a fila de cada facção e desconta os custos.
-2. **Movimento:** os exércitos andam pela rota.
-3. **Obras:** as obras que terminam ficam prontas (exploração, construção, melhoria).
-4. **Pesquisa:** as pesquisas que terminam aplicam seus bônus.
-5. **Tesouro:** calcula as contas (seção 5) e soma o lucro ao tesouro.
-6. **População:** cada província cresce (seção 9).
-7. **Idade:** os personagens envelhecem.
-8. **Validade:** bônus temporários perdem um turno e somem quando acabam.
+2. **Diplomacia:** as facções NPC respondem às propostas; propostas sem resposta há 3 turnos caducam.
+3. **Movimento:** os exércitos andam pela rota.
+4. **Obras:** as obras que terminam ficam prontas (exploração, construção, melhoria).
+5. **Pesquisa:** as pesquisas que terminam aplicam seus bônus.
+6. **Tesouro:** calcula as contas (seção 5) e soma o lucro ao tesouro.
+7. **População:** cada província cresce (seção 9).
+8. **Idade:** os personagens envelhecem.
+9. **Validade:** bônus temporários perdem um turno e somem quando acabam.
 
 Depois disso o turno avança, e o histórico guarda população, tesouro, rendimentos, gastos e lucro de cada facção.
 
@@ -269,13 +279,43 @@ O crescimento da facção é um primitivo (normalmente **1% por turno**). A pros
 - O exército sempre anda pelo menos uma província por turno.
 - Esses números são proposta: as fichas não definem movimento.
 
+### Levas (milícia)
+- **Quantas:** infantaria = população do núcleo × 0,0122 × (1 + bônus de levies) + população dos vassalos × 0,01; cavalaria = núcleo × 0,0018 × (1 + bônus de levies e de cavalaria) + vassalos × 0,003. São os primitivos MIL_INF_HAB, MIL_CAV_HAB, LEVY_INF_VASSALO e LEVY_CAV_VASSALO, os mesmos da aba Levies das fichas.
+- **Convocar as levas** (botão na seção Levas do painel da sua facção): no próximo turno, as levas por convocar se reúnem na capital como dois exércitos, "Levas de infantaria" (infantaria leve) e "Levas de cavalaria" (cavalaria leve). Se já houver levas paradas na capital, os homens novos se juntam a elas.
+- **Custo:** nada na hora; enquanto estiverem convocadas, 16 por infante e 32 por cavaleiro por turno (MANUT_MIL_INF e MANUT_MIL_CAV). É caro: as levas inteiras de Calagion custam cerca de 2,7 milhões por turno.
+- Levas **não gastam as reservas** do exército regular e marcham como qualquer exército.
+- **Desmobilizar:** no painel do exército de levas. Os homens voltam para casa e podem ser convocados de novo.
+
 ### Atributos militares
-O painel mostra disciplina, logística, marcha, esprit de corps, cerco, fortificações, coesão, choque, fogo, iniciativa, manobra e levies. Eles saem dos primitivos, das aptidões do governante e dos bônus de tecnologia. Exemplo: **disciplina** = base (100) + aptidão militar + bônus.
+O painel mostra disciplina, logística, marcha, esprit de corps, cerco, fortificações, coesão, choque, fogo, iniciativa e manobra. Eles saem dos primitivos, das aptidões do governante e dos bônus de tecnologia. Exemplo: **disciplina** = base (100) + aptidão militar + bônus.
 
 Hoje só a **marcha** tem efeito no mapa. Os outros vão valer quando houver combate no mapa.
 
 ### O que os exércitos ainda não fazem
-Não lutam no mapa, não sitiam, não embarcam e não mobilizam levies. Os navios ainda não têm sistema.
+Não lutam no mapa, não sitiam e não embarcam: a guerra da diplomacia ainda não faz os exércitos combaterem. Os navios ainda não têm sistema.
+
+---
+
+## 10A. Diplomacia
+
+Cada par de facções pode ter estas relações. Todas aparecem no painel do país (seção **Diplomacia**), no modo de mapa **Diplomacia** e na caixa **Relações entre facções**.
+
+| Relação | Como começa | Como acaba | Custo por turno |
+|---|---|---|---|
+| **Vassalagem** (uma facção vassala de outra) | Uma propõe: "Exigir vassalagem" ou "Oferecer-se como vassalo"; a outra aceita | O suserano liberta; o vassalo só sai declarando guerra | Mesma conta dos vassalos de domínio: o suserano recebe 0,38 por habitante do núcleo do vassalo e paga 0,3 × (1 − reputação); o vassalo paga o tributo e recebe o subsídio cheio |
+| **Guerra** | Declarada, vale sozinha | Paz proposta e aceita | 0,04 por habitante do núcleo, para os dois lados |
+| **Aliança** | Proposta e aceita | Qualquer lado rompe | 0,03 por habitante, cada lado |
+| **Aliança defensiva** | Proposta e aceita | Qualquer lado rompe | 0,015 por habitante, cada lado |
+| **Rivalidade** | Declarada, vale sozinha | Quem declarou desfaz | 0,01 por habitante, só quem declarou |
+| **Acordo comercial** | Proposto e aceito | Qualquer lado rompe; a guerra também rompe | 0,005 por habitante, cada lado; rende 50% do valor das matérias-primas do parceiro. Compensa mais para quem é menor que o parceiro |
+
+- "Por habitante" é a população do **núcleo** de quem paga, com o mesmo desconto da vassalagem: × (1 − reputação) × (1 + bônus diplomáticos). O painel mostra quanto cada relação custaria antes de você agir.
+- **Ordens:** clique no país da outra facção (1º clique). A seção "Sua diplomacia com…" tem os botões. A ordem vale quando o turno passa e pode ser cancelada antes.
+- **Propostas:** a facção que recebe aceita ou recusa no painel dela. Uma **NPC** responde no mesmo turno: aceita comércio, alianças e paz de quem não é seu rival, aceita vassalos e nunca vira vassala. Proposta sem resposta caduca em 3 turnos.
+- **Chamado às armas:** quem declara guerra puxa os próprios aliados plenos e vassalos; do outro lado entram os aliados (plenos e defensivos), o suserano e os vassalos de quem foi atacado. Ninguém entra contra um aliado seu nem contra o próprio suserano ou vassalo. Cada par em guerra é uma relação separada, e cada um custa.
+- **Regras:** não se declara guerra a um aliado (rompa antes) nem ao próprio vassalo (liberte antes). Rivais não se aliam. Guerra rompe acordos comerciais e propostas pendentes entre os dois. Um vassalo que declara guerra ao suserano sai da vassalagem.
+- Os vassalos de domínio (seção 5) continuam como antes; a vassalagem entre facções é outra coisa, para quando um jogador ou NPC inteiro se submete a outro.
+- Os custos e a renda do comércio são **proposta**: ficam na tabela `regra` (DIP_ALIANCA, DIP_DEFENSIVA, DIP_COMERCIO, RENDA_COMERCIO, DIP_RIVAL, DIP_GUERRA, TURNOS_PROPOSTA).
 
 ---
 
@@ -380,7 +420,8 @@ As perdas de cada lado são pesadas pelo valor (pontos) das unidades em fuga ou 
 
 - **Partida compartilhada e login:** cada pessoa joga sozinha, por qualquer facção.
 - **Guerra no mapa:** os exércitos marcham, mas não lutam, não sitiam e não embarcam. A batalha campal ainda não está ligada ao mapa.
-- **Diplomacia, eventos, marinha e levies.**
+- **Efeitos de guerra:** a guerra existe na diplomacia, mas ainda não muda nada além do custo e dos aliados chamados (sem combate, cerco ou tomada de províncias).
+- **Eventos e marinha.**
 - **Efeitos das construções fixas.**
 - **Prosperidade dinâmica.**
 - **Inteligência artificial:** "Outras facções agem" só dá ordens simples de teste.
@@ -394,10 +435,11 @@ Para quem edita o jogo (pasta `jogo/`):
 
 | O quê | Onde |
 |---|---|
-| Movimento, custos de estrada, prazo de obra, pesquisa, anos por turno | `banco/semear.mjs`, lista `REGRA` (tabela `regra`) |
+| Movimento, custos de estrada, prazo de obra, pesquisa, anos por turno, custos da diplomacia | `banco/semear.mjs`, lista `REGRA` (tabela `regra`) |
 | Primitivos de cada facção | Fichas e `dados/primitivos_fichas.py`; depois `npm run importar` |
 | Matérias-primas, manufaturas, receitas e preços | `dados/materias_primas.py`, `dados/manufaturas.py` |
 | Contas da economia | `motor/economia.mjs` |
+| Regras da diplomacia (chamado às armas, resposta dos NPCs) | `motor/diplomacia.mjs` |
 | Ordens | `motor/ordens/` (um arquivo por ordem) |
 | Fases do turno | `motor/fases/` e a lista em `motor/turno.mjs` |
 | Tecnologia (custo e prazo) | `motor/tecnologia.mjs`; a árvore em `arvore/arvore_tecnologia.json` |
