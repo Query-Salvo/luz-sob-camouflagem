@@ -1,5 +1,6 @@
 // Contas da ficha, em funções puras. O servidor e o navegador usam este mesmo arquivo.
 export const RANK_MIN = { pequena: 0, média: 1, grande: 2 };
+import { tropaDe } from './unidades.mjs';
 export const linhas = t => Object.values(t);
 // Construções fixas das cidades (dados/construcoes.py). Só valem em cidade do núcleo que não esteja ocupada.
 // Porto ainda sem efeito: não há exportação nem estaleiro.
@@ -84,7 +85,7 @@ export function economia(base, estado, opc = {}) {
     // levas convocadas (leva = 1) pagam a manutenção de milícia e não gastam as reservas do exército regular
     const es = exer[f.id] ?? [], cav = e => /cavalaria/i.test(e.tipo), lev = es.filter(e => e.leva), reg = es.filter(e => !e.leva); r.soldados = reg.reduce((s, e) => s + e.efetivo, 0);
     r.levas_inf_mob = lev.filter(e => !cav(e)).reduce((s, e) => s + e.efetivo, 0); r.levas_cav_mob = lev.filter(cav).reduce((s, e) => s + e.efetivo, 0);
-    r.exercito = reg.reduce((s, e) => s + e.efetivo * (tropa[f.id][e.tipo]?.manutencao ?? 0), 0); r.manut_levas = r.levas_inf_mob * (P.MANUT_MIL_INF ?? 0) + r.levas_cav_mob * (P.MANUT_MIL_CAV ?? 0); r.exercito += r.manut_levas;
+    r.exercito = reg.reduce((s, e) => s + e.efetivo * (tropaDe(tropa[f.id], e.tipo)?.manutencao ?? 0), 0); r.manut_levas = r.levas_inf_mob * (P.MANUT_MIL_INF ?? 0) + r.levas_cav_mob * (P.MANUT_MIL_CAV ?? 0); r.exercito += r.manut_levas;
     r.gastos = r.estabilidade + r.vassalagem + r.exercito + r.manut_fixas; r.lucro = r.rendimentos - r.gastos;
     r.reservas = Math.max(0, r.populacao * P.MANPOWER * (quartel ? 1 + FIXA.QUARTEL_RESERVAS : 1) - r.soldados);
     r.disciplina = P.BASE_DISCIPLINA + f.apt_mil + mil('DISC'); r.logistica = P.BASE_LOGISTICA + f.apt_adm + mil('LOG'); r.marcha = P.BASE_MARCHA + f.apt_mil + mil('MARCHA');

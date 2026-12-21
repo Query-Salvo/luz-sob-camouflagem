@@ -2,6 +2,7 @@
 // Os números marcados (proposta) ficam aqui até o autor decidir; os atributos militares vêm da economia (disciplina, choque, fogo...).
 import { emGuerra } from './diplomacia.mjs';
 import { temFixa, FIXA } from './economia.mjs';
+import { ESPECIAIS } from './unidades.mjs';
 
 // qualidade de cada tipo de tropa por homem (proposta); levas valem 60% da tropa regular do mesmo tipo
 export const QUALIDADE = { 'Infantaria leve': 1, 'Infantaria pesada': 1.35, 'Cavalaria leve': 1.4, 'Cavalaria pesada': 1.8 };
@@ -16,7 +17,7 @@ export const dono = (T, id) => T.entidade[T.provincia[id].entidade_id]?.faccao_i
 export const controle = (T, id) => T.provincia[id].ocupante ?? dono(T, id);
 // força de combate de um exército: homens × qualidade × atributos da facção
 export function forca(x, eco) {
-  const e = eco[x.faccao_id], q = (QUALIDADE[x.tipo] ?? 1) * (x.leva ? LEVA : 1);
+  const e = eco[x.faccao_id], sp = ESPECIAIS[x.tipo], q = (sp ? QUALIDADE[sp.base] * sp.fator : QUALIDADE[x.tipo] ?? 1) * (x.leva ? LEVA : 1);
   return x.efetivo * q * (e.disciplina / 100) * ((e.choque + e.fogo + e.manobra) / 300) * (e.esprit / 100);
 }
 // lados de uma batalha numa província: a facção mais forte presente contra todos os que estão em guerra com ela; quem é inimigo de um inimigo dela, e não dela, entra do lado dela
