@@ -111,3 +111,8 @@ export function ceder(c, ids, para) {
 }
 // Placar de uma guerra entre x e y: quantas províncias cada um ocupa do outro
 export const placar = (T, x, y) => ({ [x]: ocupadasPor(T, y, x).length, [y]: ocupadasPor(T, x, y).length });
+// Vantagem de x sobre y para decidir a paz: províncias ocupadas de cada lado, a capital valendo 3 (não se cede, mas pesa)
+export function vantagem(T, x, y) {
+  const cap = new Set(Object.values(T.faccao).map(f => f.capital_id)), pts = (de, por) => Object.values(T.provincia).filter(p => p.ocupante === por && T.entidade[p.entidade_id]?.faccao_id === de).reduce((s, p) => s + (cap.has(p.id) ? 3 : 1), 0);
+  return pts(y, x) - pts(x, y);
+}
