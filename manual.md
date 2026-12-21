@@ -291,7 +291,7 @@ Não lutam no mapa, não sitiam, não embarcam e não mobilizam levies. Os navio
 - A pintura de retratos por IA é opcional e só funciona no computador, com chave da Anthropic. No site ela fica desligada.
 
 ### Fichas em Excel
-Cada facção de jogador tem ficha em `fichas/`, cada NPC em `fichas/npcs/` e **cada um dos 58 vassalos em `fichas/vassalos/`**, todas no mesmo modelo. Na ficha do vassalo, o laço de vassalagem aparece como gasto: **Tributo ao suserano** e **Comércio repassado ao suserano**; o custo diplomático que o suserano paga por ele volta como receita, o **Subsídio diplomático do suserano** (por isso o vassalo paga, em termos líquidos, o saldo que o suserano recebe); a aba Vassalos do suserano tem a mesma linha como receita e um link para a ficha do vassalo. O governante, o rank e as aptidões de cada vassalo são proposta e aparecem no painel do domínio.
+Cada facção de jogador tem ficha em `fichas/`, cada NPC em `fichas/npcs/` e **cada um dos 58 vassalos em `fichas/vassalos/`**, todas no mesmo modelo. Na ficha do vassalo, o laço de vassalagem aparece como gasto: **Tributo ao suserano** e **Comércio repassado ao suserano**; o custo diplomático volta como receita, o **Subsídio diplomático do suserano**, cheio (população × 0,3, sem o desconto de reputação do suserano). Assim o vassalo paga, em termos líquidos, 0,38 × nível − 0,3 por habitante, como nas planilhas antigas, e a maioria fecha perto do zero; a aba Vassalos do suserano tem a mesma linha como receita e um link para a ficha do vassalo. O governante, o rank e as aptidões de cada vassalo são proposta e aparecem no painel do domínio.
 
 ---
 
