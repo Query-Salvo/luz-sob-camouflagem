@@ -1,4 +1,4 @@
-import { desocupar, ocupadasPor, ceder, placar } from './guerra.mjs';
+import { desocupar, ocupadasPor, ceder, placar, vantagem } from './guerra.mjs';
 // Regras das relações entre facções, usadas pelas ordens, pela fase do turno e pelo painel.
 // Tabela relacao: vassalagem (a é vassalo de b), guerra (a atacou b), rival (a declarou b rival); aliança, defensiva e comércio são simétricas.
 export const rels = T => Object.values(T.relacao ??= {});
@@ -41,8 +41,8 @@ export function respostaNpc(T, r) {
   const quem = destinatario(r), outro = r.proposta_por, rival = entre(T, quem, outro).some(x => x.tipo === 'rival' && x.situacao === 'ativa');
   if (r.tipo === 'vassalagem') return r.b === quem;
   if (r.tipo === 'paz') {                                         // o NPC pesa o placar: quantas províncias cada lado ocupa do outro
-    const t = JSON.parse(r.termos ?? '{}'), sc = placar(T, quem, outro), vantagem = sc[quem] - sc[outro];
-    return t.tipo === 'ceder' ? true : t.tipo === 'exigir' ? sc[outro] >= 1 && vantagem <= -2 : vantagem <= 1;
+    const t = JSON.parse(r.termos ?? '{}'), sc = placar(T, quem, outro), v = vantagem(T, quem, outro);   // a capital ocupada pesa 3
+    return t.tipo === 'ceder' ? true : t.tipo === 'exigir' ? sc[outro] >= 1 && v <= -2 : v <= 1;
   }
   return !rival;
 }

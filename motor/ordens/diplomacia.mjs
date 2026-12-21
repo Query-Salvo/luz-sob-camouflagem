@@ -55,7 +55,8 @@ export default {
       const [a, b] = tipo === 'vassalo' ? [f, alvo] : tipo === 'suserano' ? [alvo, f] : [f, alvo];
       const t = tipo === 'paz' ? JSON.stringify({ tipo: termos ?? 'branca', provincias: termos === 'exigir' ? ocupadasPor(T, alvo, f) : termos === 'ceder' ? ocupadasPor(T, f, alvo) : [] }) : null;
       c.novo('relacao', { a, b, tipo: tipo === 'vassalo' || tipo === 'suserano' ? 'vassalagem' : tipo, situacao: 'proposta', proposta_por: f, desde: c.estado.turno, termos: t });
-      return c.evento('diplomacia', alvo, `${n(c, f)} propõe a ${n(c, alvo)} ${PROPOSTAS[tipo]}`, { faccoes: [f, alvo] });
+      const k = tipo === 'paz' ? JSON.parse(t).provincias.length : 0, pv = k === 1 ? '1 província' : `${k} províncias`, oque = tipo !== 'paz' ? PROPOSTAS[tipo] : termos === 'exigir' ? `a paz, exigindo ${pv} que ocupa` : termos === 'ceder' ? `a paz, cedendo ${pv} que perdeu` : 'a paz branca';
+      return c.evento('diplomacia', alvo, `${n(c, f)} propõe a ${n(c, alvo)} ${oque}`, { faccoes: [f, alvo] });
     }
     const r = T.relacao[id];
     if (acao === 'aceitar') return efetivar(c, r);

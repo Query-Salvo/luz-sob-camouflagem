@@ -315,7 +315,7 @@ Cada par de facções pode ter estas relações. Todas aparecem no painel do pa�
 - "Por habitante" é a população do **núcleo** de quem paga, com o mesmo desconto da vassalagem: × (1 − reputação) × (1 + bônus diplomáticos). O painel mostra quanto cada relação custaria antes de você agir.
 - **Ordens:** clique no país da outra facção (1º clique). A seção "Sua diplomacia com…" tem os botões. A ordem vale quando o turno passa e pode ser cancelada antes.
 - **Propostas:** a facção que recebe aceita ou recusa no painel dela. Uma **NPC** responde no mesmo turno: aceita comércio, alianças e paz de quem não é seu rival, aceita vassalos e nunca vira vassala. Proposta sem resposta caduca em 3 turnos.
-- **Paz:** três termos. **Branca:** cada um fica com o que é seu. **Exigindo:** quem propõe leva as províncias do outro que ocupa. **Cedendo:** quem propõe entrega as suas que o outro ocupa. Capitais nunca se cedem. Na paz, todas as outras ocupações entre os dois voltam ao dono. Um NPC aceita a paz branca se não estiver ganhando por mais de 1 província, aceita ceder sempre e só aceita entregar províncias se estiver perdendo por 2 ou mais.
+- **Paz:** três termos. **Branca:** cada um fica com o que é seu. **Exigindo:** quem propõe leva as províncias do outro que ocupa. **Cedendo:** quem propõe entrega as suas que o outro ocupa. Capitais nunca se cedem. Na paz, todas as outras ocupações entre os dois voltam ao dono. Um NPC aceita a paz branca se não estiver ganhando por mais de 1, aceita ceder sempre e só aceita entregar províncias se estiver perdendo por 2 ou mais. Nessa conta, a capital ocupada vale 3 províncias.
 - **Chamado às armas:** quem declara guerra puxa os próprios aliados plenos e vassalos; do outro lado entram os aliados (plenos e defensivos), o suserano e os vassalos de quem foi atacado. Ninguém entra contra um aliado seu nem contra o próprio suserano ou vassalo. Cada par em guerra é uma relação separada, e cada um custa.
 - **Regras:** não se declara guerra a um aliado (rompa antes) nem ao próprio vassalo (liberte antes). Rivais não se aliam. Guerra rompe acordos comerciais e propostas pendentes entre os dois. Um vassalo que declara guerra ao suserano sai da vassalagem.
 - Os vassalos de domínio (seção 5) continuam como antes; a vassalagem entre facções é outra coisa, para quando um jogador ou NPC inteiro se submete a outro.
@@ -337,8 +337,14 @@ Cada par de facções pode ter estas relações. Todas aparecem no painel do pa�
   - convoca levas até onde o caixa aguenta: 80% do lucro sem as levas mais um sexto do tesouro. Se o dinheiro aperta, dispensa parte delas;
   - defende primeiro: vai à província própria ocupada, sitiada ou invadida (a capital antes das outras) se tiver 10% mais força que os inimigos ali e ao redor; senão, junta tudo na capital;
   - sem ameaça, ataca: marcha com todos os exércitos para a província inimiga mais próxima onde tenha 30% mais força, e fica ali sitiando;
+  - não convoca levas com a capital ocupada, sitiada ou invadida;
   - em paz, desmobiliza as levas e traz os regulares para casa.
-  Os NPCs não declaram guerra nem propõem paz; só respondem às propostas.
+- **Paz proposta pelo NPC:** a partir do 4º turno de guerra e a cada 3 turnos, contra cada inimigo. O NPC compara as províncias ocupadas de cada lado, com a capital valendo 3:
+  - perdendo por 2 ou mais, propõe ceder o que perdeu (ou paz branca, se só perdeu a capital);
+  - ganhando por 2 ou mais, continua a guerra até o 8º turno e então exige as províncias que ocupa;
+  - empatado (diferença de até 1), propõe paz branca a partir do 12º turno;
+  - com o tesouro negativo, propõe logo o que o placar permitir.
+  A proposta aparece no seu painel de diplomacia e caduca em 3 turnos. Os NPCs não declaram guerra.
 - Os números desta seção são **proposta**. Ficam em `motor/guerra.mjs` e `motor/npc.mjs`.
 
 ---
@@ -443,7 +449,7 @@ As perdas de cada lado são pesadas pelo valor (pontos) das unidades em fuga ou 
 ## 13. O que ainda não existe
 
 - **Partida compartilhada e login:** cada pessoa joga sozinha, por qualquer facção.
-- **Guerra:** a batalha no mapa é automática; a batalha campal ainda não está ligada a ela. Não há generais, embarque, cansaço de guerra nem indenização em dinheiro. Os NPCs movem exércitos, mas não declaram guerra nem propõem paz.
+- **Guerra:** a batalha no mapa é automática; a batalha campal ainda não está ligada a ela. Não há generais, embarque, cansaço de guerra nem indenização em dinheiro. Os NPCs movem exércitos e propõem a paz, mas não declaram guerra.
 - **Eventos e marinha.**
 - **Efeitos das construções fixas.**
 - **Prosperidade dinâmica.**

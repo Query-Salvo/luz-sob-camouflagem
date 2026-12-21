@@ -1,13 +1,28 @@
 // Inteligência militar dos NPCs: em guerra, convocam levas conforme o caixa, defendem o que foi atacado e,
 // quando são claramente mais fortes, marcham sobre a província inimiga mais próxima e a sitiam. Em paz, desmobilizam.
-// Não declaram guerra nem propõem paz (respondem às propostas em motor/diplomacia.mjs). Sem sorteio: voltar e repetir dá o mesmo.
-import { emGuerra } from './diplomacia.mjs';
-import { forca, dono, controle } from './guerra.mjs';
+// Também propõem a paz (pazNpc); não declaram guerra. Sem sorteio: voltar e repetir dá o mesmo.
+import { emGuerra, ativa, entre } from './diplomacia.mjs';
+import { forca, dono, controle, placar, vantagem } from './guerra.mjs';
 import { caminho, custoEntrar } from './caminho.mjs';
 import { executar } from './ordens/index.mjs';
 
 // números de comportamento (proposta)
-export const NPC = { TURNOS_DE_CAIXA: 6, PARTE_DO_LUCRO: 0.8, ATACA_SE: 1.3, DEFENDE_SE: 1.1, ALCANCE: 40 };
+export const NPC = { TURNOS_DE_CAIXA: 6, PARTE_DO_LUCRO: 0.8, ATACA_SE: 1.3, DEFENDE_SE: 1.1, ALCANCE: 40,
+  PAZ_DEPOIS: 4, PAZ_A_CADA: 3, VENCENDO_EXIGE: 8, IMPASSE: 12 };
+
+// Paz proposta pelo NPC, contra cada inimigo, depois de PAZ_DEPOIS turnos de guerra e a cada PAZ_A_CADA turnos:
+// perdendo por 2 ou mais (províncias ocupadas de cada lado, a capital valendo 3), oferece ceder; ganhando por 2 ou mais há VENCENDO_EXIGE turnos, exige;
+// empatado há IMPASSE turnos, propõe a branca. Sem dinheiro (tesouro abaixo de zero), propõe logo o que o placar permitir.
+export function termosDaPaz(T, f, e, turno) {
+  const g = ativa(T, f.id, e, 'guerra'); if (!g) return null; const dur = turno - g.desde, pobre = f.tesouro < 0;
+  if (dur < NPC.PAZ_DEPOIS || (dur - NPC.PAZ_DEPOIS) % NPC.PAZ_A_CADA !== 0) return null;
+  if (entre(T, f.id, e).some(r => r.tipo === 'paz')) return null;
+  const sc = placar(T, f.id, e), v = vantagem(T, f.id, e);
+  if (v <= -2 || (pobre && v < 0)) return sc[e] ? 'ceder' : 'branca';                   // só a capital perdida: não há o que ceder
+  if (v >= 2) return sc[f.id] && (dur >= NPC.VENCENDO_EXIGE || pobre) ? 'exigir' : null;   // vencendo: continua até ter o que exigir
+  if (Math.abs(v) <= 1 && (dur >= NPC.IMPASSE || pobre)) return 'branca';
+  return null;
+}
 
 // custo da marcha até cada província, a partir de uma origem, até um limite (Dijkstra simples)
 function distancias(base, de, limite) {
@@ -30,11 +45,14 @@ export function estrategia(c) {
       for (const x of meus()) if (x.leva) executar(c, 'desmobilizar', { exercito: x.id }, f.id); else if (f.capital_id && controle(T, x.provincia_id) !== f.id && dono(T, x.provincia_id) !== f.id) marchar(c, x, f.capital_id);
       continue;
     }
+    for (const e of inimigos) { const t = termosDaPaz(T, f, e, c.estado.turno); if (t) executar(c, 'diplomacia', { acao: 'propor', alvo: e, tipo: 'paz', termos: t }, f.id); }
     // 1. levas: quantas o caixa sustenta por alguns turnos
     let eco = c.economia()[f.id]; const pm = k => Object.values(T.primitivo).find(p => p.faccao_id === f.id && p.chave === k)?.valor ?? 0;
     const m0 = eco.levas_inf_mob + eco.levas_cav_mob, porHomem = Math.max(1e-9, m0 ? eco.manut_levas / m0 : pm('MANUT_MIL_INF')), verba = (eco.lucro + eco.manut_levas) * NPC.PARTE_DO_LUCRO + f.tesouro / NPC.TURNOS_DE_CAIXA;   // dívida corta a verba
     const mob = eco.levas_inf_mob + eco.levas_cav_mob, alvoLevas = Math.floor(verba / porHomem), cabem = alvoLevas - mob, resta = eco.levas_inf + eco.levas_cav;
-    if (cabem >= 100 && resta >= 100) { const q = Math.min(cabem, resta), inf = Math.floor(q * eco.levas_inf / resta); executar(c, 'convocar', { inf, cav: Math.min(eco.levas_cav, q - inf) }, f.id); }
+    const cap = f.capital_id && T.provincia[f.capital_id], capLivre = cap && !cap.ocupante && !cap.cerco && !Object.values(T.exercito).some(y => y.provincia_id === cap.id && inimigos.includes(y.faccao_id));
+    // capital cercada: levas novas nasceriam no meio do inimigo
+    if (capLivre && cabem >= 100 && resta >= 100) { const q = Math.min(cabem, resta), inf = Math.floor(q * eco.levas_inf / resta); executar(c, 'convocar', { inf, cav: Math.min(eco.levas_cav, q - inf) }, f.id); }
     else if (mob > alvoLevas * 1.2 + 100) {                     // o caixa não aguenta: manda parte das levas para casa, por igual
       const k = alvoLevas / mob; for (const x of meus().filter(x => x.leva)) { x.efetivo = Math.floor(x.efetivo * k); if (x.efetivo < 50) c.remover('exercito', x.id); }
       c.evento('exercito', f.id, `${f.nome} dispensou ${(mob - alvoLevas).toLocaleString('pt-BR')} homens das levas: o tesouro não sustenta a guerra`, {});

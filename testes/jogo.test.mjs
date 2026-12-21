@@ -169,3 +169,13 @@ test('NPCs em guerra convocam, marcham e sitiam; em paz ficam parados', () => {
   assert.ok(economia(p.base, p.estado)[CAL].ocupadas >= 1, 'o NPC tomou terra de quem não se defendeu');
   assert.ok(T().faccao[G].tesouro > 0, 'sem quebrar o tesouro');
 });
+test('NPC perdendo propõe a paz cedendo o que perdeu', () => {
+  const { p } = nova(), T = () => p.estado.tabelas, G = id('Gharazuk'), dono = i => T().entidade[T().provincia[i].entidade_id].faccao_id;
+  const deG = Object.values(T().provincia).filter(x => dono(x.id) === G && x.id !== T().faccao[G].capital_id).slice(0, 3).map(x => x.id);
+  assert.ok(p.ordenar(CAL, 'diplomacia', { acao: 'declarar', alvo: G, tipo: 'guerra' }).ok); p.turno();
+  for (const i of deG) T().provincia[i].ocupante = CAL;                     // Calagion ocupa 3 províncias de Gharazuk
+  for (let t = 0; t < 8 && !Object.values(T().relacao).some(r => r.tipo === 'paz'); t++) { p.turno(); for (const i of deG) T().provincia[i].ocupante = CAL; }
+  const pz = Object.values(T().relacao).find(r => r.tipo === 'paz'); assert.ok(pz, 'o NPC propôs a paz'); assert.equal(pz.proposta_por, G); assert.equal(JSON.parse(pz.termos).tipo, 'ceder');
+  assert.ok(p.ordenar(CAL, 'diplomacia', { acao: 'aceitar', id: pz.id }).ok); p.turno();
+  assert.ok(deG.every(i => dono(i) === CAL), 'Calagion ficou com as províncias'); assert.ok(!Object.values(T().relacao).some(r => r.tipo === 'guerra' && [r.a, r.b].includes(G)));
+});
