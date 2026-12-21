@@ -83,7 +83,7 @@ export class Atelier {
     const e = H / 1000, px = [1 / W, 1 / H], T = (n, f) => this.alvo(n, W, H, f), P = (n, f) => this.prog(n, VS_TELA, f), ro = c.rosto, A = T('junto', 'RGBA8'), te = T('te'), tf = T('tf'), bl = P('borra', FS_BORRA);
     this.tela2(A, P('junta', FS_JUNTA), { A: ac.t, B: fu.t, px, q: [c.exposicao, 0, 0, 0] }); if (c.semTinta) return this.tela2(null, P('copia', FS_COPIA), { A: A.t, q: [1, 0, 0, 0] });
     this.tela2(te, P('tensor', FS_TENSOR), { A: A.t, px }); this.tela2(tf, bl, { A: te.t, px, q: [1, 0, 2.6 * e + .6, 0] }); this.tela2(te, bl, { A: tf.t, px, q: [0, 1, 2.6 * e + .6, 0] });
-    const ku = T('ku', 'RGBA8'); this.tela2(ku, P('kuwa', FS_KUWA), { A: A.t, B: te.t, px, q: [2.5 * e + .4, 7 * e + .5, 8, .16], q2: ro });
+    const ku = T('ku', 'RGBA8'); this.tela2(ku, P('kuwa', FS_KUWA), { A: A.t, B: te.t, px, q: [5.6 * e + .8, 7 * e + .5, 8, .04], q2: ro });
     this.tela2(null, P('tinta', FS_TINTA), { A: ku.t, B: te.t, C: this.ruido, px, q: [.17, .62, 1, Math.max(.6, e)], q2: ro });
   }
 }

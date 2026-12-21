@@ -2,7 +2,7 @@
 import { mercado, producao, dominio } from '../motor/economia.mjs';
 import { contexto } from '../motor/contexto.mjs';
 import { cabe, vagas } from '../motor/ordens/construir.mjs';
-// resumo das fichas dos vassalos (fichas/vassalos/*.xlsx, levado ao jogo por scripts/25_vassalos_no_jogo.py)
+// resumo das fichas dos vassalos (fichas/vassalos/*.xlsx, levado ao jogo por scripts/26_vassalos_no_jogo.py)
 let FICHA_VAS = {}; fetch('mapa/vassalos.json').then(r => r.ok ? r.json() : {}).then(j => { FICHA_VAS = j; }).catch(() => {});
 export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 export const num = x => Math.round(x).toLocaleString('pt-BR');
