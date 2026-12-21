@@ -281,8 +281,8 @@ O crescimento da facção é um primitivo (normalmente **1% por turno**). A pros
 
 ### Levas (milícia)
 - **Quantas:** infantaria = população do núcleo × 0,0122 × (1 + bônus de levies) + população dos vassalos × 0,01; cavalaria = núcleo × 0,0018 × (1 + bônus de levies e de cavalaria) + vassalos × 0,003. São os primitivos MIL_INF_HAB, MIL_CAV_HAB, LEVY_INF_VASSALO e LEVY_CAV_VASSALO, os mesmos da aba Levies das fichas.
-- **Convocar as levas** (botão na seção Levas do painel da sua facção): no próximo turno, as levas por convocar se reúnem na capital como dois exércitos, "Levas de infantaria" (infantaria leve) e "Levas de cavalaria" (cavalaria leve). Se já houver levas paradas na capital, os homens novos se juntam a elas.
-- **Custo:** nada na hora; enquanto estiverem convocadas, 16 por infante e 32 por cavaleiro por turno (MANUT_MIL_INF e MANUT_MIL_CAV). É caro: as levas inteiras de Calagion custam cerca de 2,7 milhões por turno.
+- **Convocar as levas** (seção Levas do painel da sua facção): você escolhe quantos homens de infantaria e de cavalaria convocar, até o que resta, no mínimo 100 no total ("Tudo" preenche o máximo). O painel mostra a manutenção enquanto você digita. No próximo turno eles se reúnem na capital como "Levas de infantaria" (infantaria leve) e "Levas de cavalaria" (cavalaria leve). Se já houver levas paradas na capital, os homens novos se juntam a elas. Dá para convocar aos poucos, várias vezes.
+- **Custo:** nada na hora; enquanto estiverem convocadas, 16 por infante e 32 por cavaleiro por turno (MANUT_MIL_INF e MANUT_MIL_CAV). É caro: todas as levas de Calagion juntas custariam cerca de 2,7 milhões por turno.
 - Levas **não gastam as reservas** do exército regular e marcham como qualquer exército.
 - **Desmobilizar:** no painel do exército de levas. Os homens voltam para casa e podem ser convocados de novo.
 
