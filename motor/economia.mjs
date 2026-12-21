@@ -48,20 +48,22 @@ export function economia(base, estado) {
   for (const e of linhas(T.exercito)) (exer[e.faccao_id] ??= []).push(e);
   for (const f of linhas(T.faccao)) {
     const P = prim[f.id], M = a => mod[f.id]?.[a] ?? 0, mil = a => M(a) + M('ATRIBUTOS_MILITARES');
-    const r = { populacao: 0, populacao_vassalos: 0, provincias: 0, impostos: 0, materias: 0, construcoes: 0, tributos: 0, comercio_vassalos: 0 };
+    const r = { populacao: 0, populacao_vassalos: 0, provincias: 0, ocupadas: 0, impostos: 0, materias: 0, construcoes: 0, tributos: 0, comercio_vassalos: 0 };
     r.centralizacao = P.PODER_COROA + f.apt_adm * 0.5 + f.imperio * 0.3 + M('CENTR');
     r.taxa = P.IMPOSTO_BASE + M('TAXA') + f.apt_adm * 0.2;
     let custoVas = 0;
     for (const e of ents[f.id] ?? []) {
       const ps = provs[e.id] ?? []; r.provincias += ps.length;
-      const pop = ps.reduce((s, p) => s + p.populacao, 0);
+      // província ocupada pelo inimigo não paga imposto, não produz e não manda tributo
+      const ls = ps.filter(p => !p.ocupante), livres = new Set(ls.map(p => p.id)); r.ocupadas += ps.length - ls.length;
+      const pop = ps.reduce((s, p) => s + p.populacao, 0), popL = ls.reduce((s, p) => s + p.populacao, 0);
       if (e.tipo === 'núcleo') {
         r.populacao += pop;
-        for (const p of ps) r.impostos += p.populacao * (r.centralizacao + r.taxa) / 100 * (1 + base.nivelP[p.prosperidade].impostos);
-        const m = mercado(base, ps, cons[e.id] ?? [], P); r.materias += m.valorBruto; r.construcoes += m.lucro;
+        for (const p of ls) r.impostos += p.populacao * (r.centralizacao + r.taxa) / 100 * (1 + base.nivelP[p.prosperidade].impostos);
+        const m = mercado(base, ls, (cons[e.id] ?? []).filter(c => livres.has(c.cidade_id)), P); r.materias += m.valorBruto; r.construcoes += m.lucro;
       } else {
-        r.populacao_vassalos += pop; custoVas += pop * P.CUSTO_DIP_VASSALO; r.tributos += pop * P.TRIBUTO_VASSALO * (e.nivel_vassalagem + M('VASSALAGEM'));
-        r.comercio_vassalos += P.PARTE_COMERCIO_VASSALO * ps.reduce((s, p) => s + producao(base, p, P.PRODUCAO_POR_MIL) * base.bem[p.bem].preco, 0);
+        r.populacao_vassalos += pop; custoVas += pop * P.CUSTO_DIP_VASSALO; r.tributos += popL * P.TRIBUTO_VASSALO * (e.nivel_vassalagem + M('VASSALAGEM'));
+        r.comercio_vassalos += P.PARTE_COMERCIO_VASSALO * ls.reduce((s, p) => s + producao(base, p, P.PRODUCAO_POR_MIL) * base.bem[p.bem].preco, 0);
       }
     }
     r.rendimentos = r.impostos + r.materias + r.construcoes + r.tributos + r.comercio_vassalos;

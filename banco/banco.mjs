@@ -55,7 +55,7 @@ export function anotar(db, eventos) {
   });
 }
 // os últimos acontecimentos, mais os diplomáticos e alertas recentes, que num turno cheio de obras sumiriam
-export const ultimosEventos = (db, n = 80) => db.prepare(`SELECT * FROM (SELECT * FROM evento ORDER BY id DESC LIMIT ?) UNION SELECT * FROM (SELECT * FROM evento WHERE tipo IN ('diplomacia', 'alerta', 'recusada') ORDER BY id DESC LIMIT 60) ORDER BY id DESC`).all(n).map(e => ({ ...e, dados: e.dados && JSON.parse(e.dados) }));
+export const ultimosEventos = (db, n = 80) => db.prepare(`SELECT * FROM (SELECT * FROM evento ORDER BY id DESC LIMIT ?) UNION SELECT * FROM (SELECT * FROM evento WHERE tipo IN ('diplomacia', 'batalha', 'cerco', 'alerta', 'recusada') ORDER BY id DESC LIMIT 60) ORDER BY id DESC`).all(n).map(e => ({ ...e, dados: e.dados && JSON.parse(e.dados) }));
 export const historico = db => todas(db, 'historico');
 export function guardarFoto(db, estado) { db.prepare('INSERT OR REPLACE INTO foto_turno VALUES (?, ?)').run(estado.turno, JSON.stringify(estado.tabelas)); }
 export function lerFoto(db, turno) { const f = db.prepare('SELECT estado FROM foto_turno WHERE turno = ?').get(turno); return f && JSON.parse(f.estado); }

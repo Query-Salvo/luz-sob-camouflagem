@@ -135,3 +135,28 @@ test('levas: o jogador escolhe quantas convocar', () => {
   const lv = Object.values(T().exercito).filter(x => x.leva && x.faccao_id === CAL), e1 = economia(p.base, p.estado)[CAL];
   assert.equal(lv.find(x => /infantaria/i.test(x.tipo)).efetivo, 6000); assert.equal(lv.find(x => /cavalaria/i.test(x.tipo)).efetivo, 300); assert.ok(e1.levas_inf > e0.levas_inf - 6000 - 1);
 });
+test('guerra no mapa: marcha, batalha, cerco, ocupação, perda de renda e paz com cessão', () => {
+  const { p } = nova(), T = () => p.estado.tabelas, b = p.base, SUS = id('Susserania Áurea'), dono = i => T().entidade[T().provincia[i].entidade_id].faccao_id;
+  const fronteira = Object.values(T().provincia).find(x => dono(x.id) === SUS && !T().cidade[x.id] && (b.viz[x.id] ?? []).some(([v]) => dono(v) === CAL)).id;
+  assert.ok(p.ordenar(CAL, 'diplomacia', { acao: 'declarar', alvo: SUS, tipo: 'guerra' }).ok); assert.ok(p.ordenar(CAL, 'convocar', { inf: 30000, cav: 5000 }).ok);
+  assert.ok(p.ordenar(SUS, 'convocar', { inf: 20000, cav: 0 }).ok); p.turno();
+  for (const x of Object.values(T().exercito).filter(x => x.faccao_id === CAL)) assert.ok(p.ordenar(CAL, 'mover', { exercito: x.id, destino: fronteira }).ok);
+  for (const x of Object.values(T().exercito).filter(x => x.faccao_id === SUS)) assert.ok(p.ordenar(SUS, 'mover', { exercito: x.id, destino: fronteira }).ok);
+  const pop0 = Object.values(T().provincia).filter(x => dono(x.id) === CAL).reduce((s, x) => s + x.populacao, 0);
+  let batalhas = 0; for (let t = 0; t < 10 && !(batalhas && T().provincia[fronteira].ocupante === CAL); t++) { p.turno(); batalhas += p.inicio().eventos.filter(e => e.tipo === 'batalha' && e.turno === p.estado.turno - 1).length; }
+  assert.ok(batalhas >= 1, 'houve batalha'); assert.equal(T().provincia[fronteira].ocupante, CAL);
+  assert.ok(!Object.values(T().exercito).some(x => x.faccao_id === SUS && x.provincia_id === fronteira), 'o vencido recuou');
+  const e = economia(b, p.estado)[SUS], livre = structuredClone(p.estado); livre.tabelas.provincia[fronteira].ocupante = null;
+  assert.ok(e.ocupadas >= 1 && e.rendimentos < economia(b, livre)[SUS].rendimentos, 'a ocupada não rende ao dono');
+  assert.ok(Object.values(T().provincia).filter(x => dono(x.id) === CAL).reduce((s, x) => s + x.populacao, 0) < pop0 * 1.05);
+  // ocupação some numa paz branca, fica com quem exige
+  assert.ok(p.ordenar(CAL, 'diplomacia', { acao: 'propor', alvo: SUS, tipo: 'paz', termos: 'ceder' }).erro);
+  assert.ok(p.ordenar(CAL, 'diplomacia', { acao: 'propor', alvo: SUS, tipo: 'paz', termos: 'exigir' }).ok); p.turno();
+  const pz = Object.values(T().relacao).find(r => r.tipo === 'paz'); assert.ok(p.ordenar(SUS, 'diplomacia', { acao: 'aceitar', id: pz.id }).ok); p.turno();
+  assert.equal(dono(fronteira), CAL); assert.equal(T().provincia[fronteira].ocupante, null); assert.ok(!Object.values(T().relacao).some(r => r.tipo === 'guerra' && [r.a, r.b].includes(CAL)));
+  assert.ok(Object.values(T().provincia).every(x => !x.ocupante || ![CAL, SUS].includes(x.ocupante)));
+});
+test('combate: o sorteio é repetível e a força segue os números', async () => {
+  const { sorte, forca, QUALIDADE } = await import('../motor/guerra.mjs'), a = sorte(42), c = sorte(42); assert.equal(a(), c()); assert.ok(QUALIDADE['Cavalaria pesada'] > QUALIDADE['Infantaria leve']);
+  const eco = { 1: { disciplina: 100, choque: 100, fogo: 100, manobra: 100, esprit: 100 } }; assert.equal(forca({ faccao_id: 1, tipo: 'Infantaria leve', efetivo: 1000 }, eco), 1000); assert.equal(forca({ faccao_id: 1, tipo: 'Infantaria leve', efetivo: 1000, leva: 1 }, eco), 600);
+});

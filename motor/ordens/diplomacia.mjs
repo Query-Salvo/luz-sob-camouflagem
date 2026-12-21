@@ -2,11 +2,13 @@
 // declarar: guerra ou rival, vale sozinha. propor: alianca, defensiva, comercio, paz, vassalo (eu viro vassalo do alvo) ou suserano (o alvo vira meu vassalo); o outro aceita ou recusa.
 // aceitar / recusar: id da proposta recebida. romper: id da relação (guerra só acaba com paz).
 import { entre, ativa, suseranoDe, destinatario, guerra, efetivar } from '../diplomacia.mjs';
+import { ocupadasPor } from '../guerra.mjs';
+// paz: dados.termos = 'branca' (padrão), 'exigir' (as províncias do alvo que você ocupa) ou 'ceder' (as suas que o alvo ocupa)
 const PROPOSTAS = { alianca: 'uma aliança', defensiva: 'uma aliança defensiva', comercio: 'um acordo comercial', paz: 'a paz', vassalo: 'tornar-se seu vassalo', suserano: 'que se torne seu vassalo' };
 const n = (c, id) => c.T.faccao[id]?.nome ?? '?';
 export default {
   tipo: 'diplomacia', nome: 'Diplomacia',
-  validar(c, { acao, alvo, tipo, id }, f) {
+  validar(c, { acao, alvo, tipo, id, termos }, f) {
     const T = c.T;
     if (acao === 'aceitar' || acao === 'recusar') { const r = T.relacao?.[id]; if (!r || r.situacao !== 'proposta' || destinatario(r) !== f) return 'Proposta não encontrada.'; if (acao === 'aceitar' && r.tipo === 'vassalagem' && r.a === f && suseranoDe(T, f)) return 'Você já é vassalo de outra facção.'; return; }
     if (acao === 'romper') {
@@ -25,7 +27,11 @@ export default {
     if (acao !== 'propor' || !PROPOSTAS[tipo]) return 'Ação diplomática desconhecida.';
     const t = tipo === 'vassalo' || tipo === 'suserano' ? 'vassalagem' : tipo;
     if (entre(T, f, alvo).some(r => r.situacao === 'proposta' && r.tipo === t)) return 'Já há uma proposta dessas esperando resposta.';
-    if (tipo === 'paz') return tem('guerra') ? undefined : 'Não estão em guerra.';
+    if (tipo === 'paz') {
+      if (!tem('guerra')) return 'Não estão em guerra.'; if (termos && !['branca', 'exigir', 'ceder'].includes(termos)) return 'Termos de paz desconhecidos.';
+      if (termos === 'exigir' && !ocupadasPor(T, alvo, f).length) return 'Você não ocupa nenhuma província dele que possa exigir (capitais não se cedem).';
+      if (termos === 'ceder' && !ocupadasPor(T, f, alvo).length) return 'Ele não ocupa nenhuma província sua.'; return;
+    }
     if (tem('guerra')) return 'Estão em guerra: proponha a paz primeiro.';
     if (t !== 'vassalagem' && tem(t)) return 'Esse acordo já existe.';
     if ((t === 'alianca' || t === 'defensiva') && rival) return 'Rivais não se aliam.';
@@ -33,20 +39,22 @@ export default {
     if (t === 'vassalagem') { const [v, s] = tipo === 'vassalo' ? [f, alvo] : [alvo, f]; if (suseranoDe(T, v)) return `${n(c, v)} já é vassalo de alguém.`; if (suseranoDe(T, s) === v) return 'Seria vassalo do próprio vassalo.'; }
   },
   custo: () => 0,
-  descrever(c, { acao, alvo, tipo, id }) {
+  descrever(c, { acao, alvo, tipo, id, termos }, f) {
     const r = c.T.relacao?.[id], par = r && `${n(c, r.a)} e ${n(c, r.b)}`;
     if (acao === 'declarar') return tipo === 'guerra' ? `Declarar guerra a ${n(c, alvo)}` : `Declarar ${n(c, alvo)} rival`;
+    if (acao === 'propor' && tipo === 'paz') { const k = termos === 'exigir' ? ocupadasPor(c.T, alvo, f).length : termos === 'ceder' ? ocupadasPor(c.T, f, alvo).length : 0, pv = k === 1 ? '1 província' : `${k} províncias`; return `Propor a ${n(c, alvo)} a paz${termos === 'exigir' ? `, exigindo ${pv} que você ocupa` : termos === 'ceder' ? `, cedendo ${pv} que ele ocupa` : ' branca'}`; }
     if (acao === 'propor') return `Propor a ${n(c, alvo)} ${PROPOSTAS[tipo]}`;
     if (acao === 'aceitar') return `Aceitar a proposta (${r.tipo === 'vassalagem' ? `vassalagem de ${n(c, r.a)} a ${n(c, r.b)}` : `${r.tipo === 'paz' ? 'paz' : { alianca: 'aliança', defensiva: 'aliança defensiva', comercio: 'acordo comercial' }[r.tipo]} entre ${par}`})`;
     if (acao === 'recusar') return `Recusar a proposta de ${n(c, r.proposta_por)}`;
     return r.tipo === 'vassalagem' ? `Libertar ${n(c, r.a)} da vassalagem` : `Romper ${({ alianca: 'a aliança', defensiva: 'a aliança defensiva', comercio: 'o acordo comercial', rival: 'a rivalidade' })[r.tipo]} entre ${par}`;
   },
-  aplicar(c, { acao, alvo, tipo, id }, f) {
+  aplicar(c, { acao, alvo, tipo, id, termos }, f) {
     const T = c.T;
-    if (acao === 'declarar') { if (tipo === 'guerra') return guerra(c, f, alvo); c.novo('relacao', { a: f, b: alvo, tipo: 'rival', situacao: 'ativa', proposta_por: null, desde: c.estado.turno }); return c.evento('diplomacia', f, `${n(c, f)} declarou ${n(c, alvo)} seu rival`, { faccoes: [f, alvo] }); }
+    if (acao === 'declarar') { if (tipo === 'guerra') return guerra(c, f, alvo); c.novo('relacao', { a: f, b: alvo, tipo: 'rival', situacao: 'ativa', proposta_por: null, desde: c.estado.turno, termos: null }); return c.evento('diplomacia', f, `${n(c, f)} declarou ${n(c, alvo)} seu rival`, { faccoes: [f, alvo] }); }
     if (acao === 'propor') {
       const [a, b] = tipo === 'vassalo' ? [f, alvo] : tipo === 'suserano' ? [alvo, f] : [f, alvo];
-      c.novo('relacao', { a, b, tipo: tipo === 'vassalo' || tipo === 'suserano' ? 'vassalagem' : tipo, situacao: 'proposta', proposta_por: f, desde: c.estado.turno });
+      const t = tipo === 'paz' ? JSON.stringify({ tipo: termos ?? 'branca', provincias: termos === 'exigir' ? ocupadasPor(T, alvo, f) : termos === 'ceder' ? ocupadasPor(T, f, alvo) : [] }) : null;
+      c.novo('relacao', { a, b, tipo: tipo === 'vassalo' || tipo === 'suserano' ? 'vassalagem' : tipo, situacao: 'proposta', proposta_por: f, desde: c.estado.turno, termos: t });
       return c.evento('diplomacia', alvo, `${n(c, f)} propõe a ${n(c, alvo)} ${PROPOSTAS[tipo]}`, { faccoes: [f, alvo] });
     }
     const r = T.relacao[id];
