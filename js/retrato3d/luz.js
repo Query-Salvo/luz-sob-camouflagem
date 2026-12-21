@@ -71,7 +71,7 @@ export class Atelier {
     for (let i = 0; i < N; i++) {
       const a = i * 2.39996, r = Math.sqrt((i + .5) / N) * c.abertura, L = nor([0, 1, 2].map(k => L0[k] + (t0[k] * Math.cos(a) + b0[k] * Math.sin(a)) * r)), y = 1 - 2 * ((i * .61803 + .37) % 1), q = Math.sqrt(1 - y * y), fi = (i + .5) / N * 6.28318, D = [Math.cos(fi) * q, y, Math.sin(fi) * q];
       // o lado oposto ao sol recebe menos céu: é o que dá o claro-escuro forte
-      const lado = .3 + .7 * Math.min(1, Math.max(0, .6 + .8 * D[0] * Math.sign(L0[0]))), cor = ceuDe(D).map(x => x * 4 * c.ceu * lado), LM = luzM(L), DM = luzM(D); fazSombra(this.sl, LM, L); fazSombra(this.sd, DM, D);
+      const lado = .55 + .45 * Math.min(1, Math.max(0, .6 + .8 * D[0] * Math.sign(L0[0]))), cor = ceuDe(D).map(x => x * 4 * c.ceu * lado), LM = luzM(L), DM = luzM(D); fazSombra(this.sl, LM, L); fazSombra(this.sd, DM, D);
       const jx = ((i * .7549 + .5) % 1 - .5) * 2 / W, jy = ((i * .5698 + .5) % 1 - .5) * 2 / H, VP = vezes([ct * H / W, 0, 0, 0, 0, ct, 0, 0, -jx, -jy, -(fr + nr) / (fr - nr), -1, 0, 0, -2 * fr * nr / (fr - nr), 0], V);
       const G = { uVP: VP, uLM: LM, uDM: DM, uSL: this.sl.t, uSD: this.sd.t, uL: L, uLc: c.sol, uD: D, uDc: cor, uOlho: olho, uVis: [0, 0, 1], uMin: 1.05 * 2 * fh / H, uSem: i, ...pose };
       gl.bindFramebuffer(gl.FRAMEBUFFER, cen.f); gl.viewport(0, 0, W, H); gl.enable(gl.DEPTH_TEST); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
@@ -83,7 +83,7 @@ export class Atelier {
     const e = H / 1000, px = [1 / W, 1 / H], T = (n, f) => this.alvo(n, W, H, f), P = (n, f) => this.prog(n, VS_TELA, f), ro = c.rosto, A = T('junto', 'RGBA8'), te = T('te'), tf = T('tf'), bl = P('borra', FS_BORRA);
     this.tela2(A, P('junta', FS_JUNTA), { A: ac.t, B: fu.t, px, q: [c.exposicao, 0, 0, 0] }); if (c.semTinta) return this.tela2(null, P('copia', FS_COPIA), { A: A.t, q: [1, 0, 0, 0] });
     this.tela2(te, P('tensor', FS_TENSOR), { A: A.t, px }); this.tela2(tf, bl, { A: te.t, px, q: [1, 0, 2.6 * e + .6, 0] }); this.tela2(te, bl, { A: tf.t, px, q: [0, 1, 2.6 * e + .6, 0] });
-    const ku = T('ku', 'RGBA8'); this.tela2(ku, P('kuwa', FS_KUWA), { A: A.t, B: te.t, px, q: [5.6 * e + .8, 7 * e + .5, 8, .04], q2: ro });
-    this.tela2(null, P('tinta', FS_TINTA), { A: ku.t, B: te.t, C: this.ruido, px, q: [.17, .62, 1, Math.max(.6, e)], q2: ro });
+    const ku = T('ku', 'RGBA8'); this.tela2(ku, P('kuwa', FS_KUWA), { A: A.t, B: te.t, px, q: [1.5 * e + .5, 7 * e + .5, 8, .04], q2: ro });
+    this.tela2(null, P('tinta', FS_TINTA), { A: ku.t, B: te.t, C: this.ruido, px, q: [.06, .62, 1, Math.max(.6, e)], q2: ro });
   }
 }

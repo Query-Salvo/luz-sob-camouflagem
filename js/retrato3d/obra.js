@@ -50,9 +50,10 @@ export class Obra {
   async pintar(ap, { largura = 800, altura = 1000, amostras = 32, vista = 'busto', fios = 1, semTinta = false, luz = [-.74, .56, .52] } = {}) {
     const m = await this.montar(ap, fios), v = VISTAS[vista] ?? VISTAS.busto, s = (ap.seed >>> 3) % 1000 / 1000, lado = (ap.seed >>> 1) & 1 ? 1 : -1, alto = vista === 'busto' || vista === 'peito' ? m.T.alto ?? 0 : (m.T.alto ?? 0) * .6, meia = v.meia + alto * .5, y = v.y + alto * .5, f = opcao('background', ap.background) ?? {};
     const perfil = m.R.lobo || ['homem_lagarto', 'kobold', 'homem_tartaruga'].includes(ap.species), ex = m.R.exp, [gx, gy, gz] = ex.p ?? [0, 0, 0], giro = [lado * -(perfil ? .86 : .10 + .26 * s + gx), .015 + gy + .16 * (ap.stoop ?? 0), lado * (.05 * (s - .5) + gz), ap.stoop ?? 0], dist = 17, yr = 7.1, uv = [.5 + lado * -.0, .5 + (yr - y) / (2 * meia)]; const r = { uv };
-    const oh = [0, 1].map(i => m.R.olhos[i].c), [ox, oy] = ex.o ?? [0, 0], mira = [-lado * ox, 7.3 + oy, 17]; m.pecas[1].U.uMira = mira; this.girarOlhos(m, giro, lado);
+    // o olhar desvia pouco do espectador: desviado demais, na cabeça girada, parece estrábico
+    const oh = [0, 1].map(i => m.R.olhos[i].c), [ox, oy] = (ex.o ?? [0, 0]).map(x => x * .3), mira = [-lado * ox, 7.3 + oy, 17]; m.pecas[1].U.uMira = mira; this.girarOlhos(m, giro, lado);
     const trim = { uOl: m.olPose }; m.pecas[0].U = { ...m.pecas[0].U, ...trim }; m.pecas[1].U = { ...m.pecas[1].U, ...trim };
-    await this.at.pintar({ pecas: m.pecas, giro, tronco: lado * (.30 + .12 * s), camera: { alvo: [lado * .05, y, 0], dist, meia }, luz, sol: [3.5, 2.72, 1.72], ceu: .56, abertura: .035, exposicao: 1, largura, altura, amostras, semTinta, rosto: [...r.uv, .95 / (2 * meia * largura / altura), 1.35 / (2 * meia)],
+    await this.at.pintar({ pecas: m.pecas, giro, tronco: lado * (.30 + .12 * s), camera: { alvo: [lado * .05, y, 0], dist, meia }, luz, sol: [3.1, 2.55, 1.85], ceu: .74, abertura: .14, exposicao: 1, largura, altura, amostras, semTinta, rosto: [...r.uv, .95 / (2 * meia * largura / altura), 1.35 / (2 * meia)],
       fundo: { ad: [Math.floor(sorte(ap.seed, 'ad1') * 7), 3 + Math.floor(sorte(ap.seed, 'ad2') * 2), [0, 1, 2, 6][Math.floor(sorte(ap.seed, 'ad3') * 4)]], cena: f.cena ?? 'trono', sem: (ap.seed >>> 5) % 13, cor: hexLin(f.cor ?? '#5b2a22').map(x => x * 1.5 + .02), cor2: [.6, .42, .14], q: [vista === 'busto' || vista === 'peito' ? -.13 : -.02, vista === 'busto' || vista === 'peito' ? .46 : .34, lado * .5, 2.5] } });
     return m;
   }
