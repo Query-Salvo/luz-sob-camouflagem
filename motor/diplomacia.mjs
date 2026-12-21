@@ -1,3 +1,4 @@
+import { desocupar, ocupadasPor, ceder, placar } from './guerra.mjs';
 // Regras das relações entre facções, usadas pelas ordens, pela fase do turno e pelo painel.
 // Tabela relacao: vassalagem (a é vassalo de b), guerra (a atacou b), rival (a declarou b rival); aliança, defensiva e comércio são simétricas.
 export const rels = T => Object.values(T.relacao ??= {});
@@ -15,7 +16,7 @@ export const destinatario = r => r.proposta_por === r.a ? r.b : r.a;
 export function guerra(c, atacante, alvo) {
   const T = c.T, nome = id => T.faccao[id].nome, laco = (x, y) => aliados(T, x).includes(y) || suseranoDe(T, x) === y || suseranoDe(T, y) === x;
   const romper = (x, y) => { for (const r of entre(T, x, y)) if (r.tipo === 'comercio' || r.tipo === 'paz' || (r.situacao === 'proposta' && r.tipo !== 'guerra') || (r.tipo === 'vassalagem' && r.situacao === 'ativa')) delete T.relacao[r.id]; };
-  const por = (a, b) => { if (a === b || emGuerra(T, a, b)) return false; romper(a, b); c.novo('relacao', { a, b, tipo: 'guerra', situacao: 'ativa', proposta_por: null, desde: c.estado.turno }); return true; };
+  const por = (a, b) => { if (a === b || emGuerra(T, a, b)) return false; romper(a, b); c.novo('relacao', { a, b, tipo: 'guerra', situacao: 'ativa', proposta_por: null, desde: c.estado.turno, termos: null }); return true; };
   por(atacante, alvo); c.evento('diplomacia', atacante, `${nome(atacante)} declarou guerra a ${nome(alvo)}`, { faccoes: [atacante, alvo] });
   const defesa = new Set([...aliados(T, alvo), suseranoDe(T, alvo), ...vassalosDe(T, alvo)].filter(Boolean)), ataque = new Set([...aliados(T, atacante, ['alianca']), ...vassalosDe(T, atacante)]);
   for (const j of defesa) if (j !== atacante && !ataque.has(j) && !laco(j, atacante) && por(atacante, j)) c.evento('diplomacia', j, `${nome(j)} entra na guerra ao lado de ${nome(alvo)}, contra ${nome(atacante)}`, { faccoes: [j, atacante] });
@@ -24,7 +25,14 @@ export function guerra(c, atacante, alvo) {
 // A proposta vira relação (ou, se é de paz, encerra a guerra)
 export function efetivar(c, r) {
   const T = c.T, n = id => T.faccao[id].nome;
-  if (r.tipo === 'paz') { for (const g of entre(T, r.a, r.b)) if (g.tipo === 'guerra') delete T.relacao[g.id]; delete T.relacao[r.id]; c.evento('diplomacia', r.a, `Paz entre ${n(r.a)} e ${n(r.b)}`, { faccoes: [r.a, r.b] }); return; }
+  if (r.tipo === 'paz') {
+    // termos: branca (cada um fica com o que é seu), exigir (quem propôs leva as províncias que ocupa do outro) ou ceder (quem propôs entrega as que o outro ocupa)
+    const t = JSON.parse(r.termos ?? '{}'), de = r.proposta_por, para = destinatario(r);
+    const [ganha, perde] = t.tipo === 'exigir' ? [de, para] : t.tipo === 'ceder' ? [para, de] : [];
+    const ids = ganha ? (t.provincias ?? []).filter(id => ocupadasPor(T, perde, ganha).includes(id)) : [], k = ganha ? ceder(c, ids, ganha) : 0;
+    for (const g of entre(T, r.a, r.b)) if (g.tipo === 'guerra') delete T.relacao[g.id]; delete T.relacao[r.id]; desocupar(T, r.a, r.b);
+    c.evento('diplomacia', r.a, `Paz entre ${n(r.a)} e ${n(r.b)}${k ? `: ${n(perde)} cede ${k === 1 ? '1 província' : `${k} províncias`} a ${n(ganha)}` : ''}`, { faccoes: [r.a, r.b] }); return;
+  }
   r.situacao = 'ativa'; r.desde = c.estado.turno;
   c.evento('diplomacia', r.a, r.tipo === 'vassalagem' ? `${n(r.a)} tornou-se vassalo de ${n(r.b)}` : `${({ alianca: 'Aliança', defensiva: 'Aliança defensiva', comercio: 'Acordo comercial' })[r.tipo]} entre ${n(r.a)} e ${n(r.b)}`, { faccoes: [r.a, r.b] });
 }
@@ -32,6 +40,9 @@ export function efetivar(c, r) {
 export function respostaNpc(T, r) {
   const quem = destinatario(r), outro = r.proposta_por, rival = entre(T, quem, outro).some(x => x.tipo === 'rival' && x.situacao === 'ativa');
   if (r.tipo === 'vassalagem') return r.b === quem;
-  if (r.tipo === 'paz') return true;
+  if (r.tipo === 'paz') {                                         // o NPC pesa o placar: quantas províncias cada lado ocupa do outro
+    const t = JSON.parse(r.termos ?? '{}'), sc = placar(T, quem, outro), vantagem = sc[quem] - sc[outro];
+    return t.tipo === 'ceder' ? true : t.tipo === 'exigir' ? sc[outro] >= 1 && vantagem <= -2 : vantagem <= 1;
+  }
   return !rival;
 }

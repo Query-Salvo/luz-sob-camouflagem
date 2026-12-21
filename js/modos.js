@@ -25,17 +25,31 @@ export function relacoesCom(c, eu = c.eu) {
   c._dipK = k; return c._dip = m;
 }
 const relDe = (p, c) => { const e = c.T.entidade[p.entidade_id], f = e.faccao_id; return !f ? null : f === c.eu ? 'eu' : relacoesCom(c)[f] ?? 'neutro'; };
+// Guerra: o que é seu, o que perdeu, o que tomou, o inimigo e o que está sob cerco
+const GUERRA = { meu: ['#d9a62e', 'Seu território'], perdido: ['#5a0f14', 'Seu, ocupado pelo inimigo'], tomado: ['#3f8f4e', 'Inimigo, ocupado por você ou aliados'], cerco: ['#e08a3a', 'Sob cerco'], inimigo: ['#b3262e', 'Inimigo em guerra com você'], paz: ['#d8cfbd', 'Fora da guerra'] };
+function guerraDe(p, c) {
+  const e = c.T.entidade[p.entidade_id], f = e.faccao_id; if (!f) return null; const r = relacoesCom(c), dono = f === c.eu || (c.eu && relacoesCom(c)[f] === 'vassalo');
+  if (p.cerco > 0) return 'cerco';
+  if (dono) return p.ocupante && p.ocupante !== c.eu ? 'perdido' : 'meu';
+  if (r[f] === 'guerra') return p.ocupante && (p.ocupante === c.eu || r[p.ocupante] !== 'guerra') ? 'tomado' : 'inimigo';
+  return 'paz';
+}
 const capitalDe = (p, c) => { const f = c.T.faccao[c.T.entidade[p.entidade_id].faccao_id]; return f?.capital_id === p.id ? f : null; };     // capital de NPC pequeno pode ser só uma vila
 export const MODOS = [
   { id: 'politico', nome: 'Político', fronteira: 1,
-    cor(p, c) { const e = c.T.entidade[p.entidade_id], f = c.T.faccao[e.faccao_id]; if (!f) return VAZIO; const b = hex(f.cor); return e.tipo === 'núcleo' ? cheia(b, 215) : cheia(mix(b, [244, 234, 212], .42), 205); },
-    valor: (p, c) => { const e = c.T.entidade[p.entidade_id], f = c.T.faccao[e.faccao_id]; return !f ? 'Sem facção' : e.tipo === 'núcleo' ? f.nome : `${e.nome}, vassalo de ${f.nome}`; },
+    cor(p, c) { const e = c.T.entidade[p.entidade_id], f = c.T.faccao[e.faccao_id]; if (!f) return VAZIO; const b = hex(f.cor), o = p.ocupante && c.T.faccao[p.ocupante]; if (o) return cheia(mix(b, hex(o.cor), .6), 225); return e.tipo === 'núcleo' ? cheia(b, 215) : cheia(mix(b, [244, 234, 212], .42), 205); },
+    valor: (p, c) => { const e = c.T.entidade[p.entidade_id], f = c.T.faccao[e.faccao_id], o = p.ocupante && c.T.faccao[p.ocupante]; return (!f ? 'Sem facção' : e.tipo === 'núcleo' ? f.nome : `${e.nome}, vassalo de ${f.nome}`) + (o ? `, ocupada por ${o.nome}` : ''); },
     legenda: c => { const fs = c.lista('faccao'), npcs = fs.filter(f => f.npc).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR')), l = f => [f.cor, f.nome]; return [...fs.filter(f => !f.npc).map(l), ...(c.lista('entidade').some(e => !e.faccao_id) ? [['#ece2cc', 'Sem facção']] : []), ...(npcs.length ? [[null, `NPCs (${npcs.length})`], ...npcs.map(l)] : [])]; }, nota: 'Tom claro: vassalos.' },
   { id: 'diplomacia', nome: 'Diplomacia', fronteira: 1,
     cor(p, c) { const r = relDe(p, c); if (!r) return VAZIO; const b = hex(REL[r][0]); return c.T.entidade[p.entidade_id].tipo === 'núcleo' ? cheia(b, 220) : cheia(mix(b, [244, 234, 212], .35), 210); },
     valor: (p, c) => { const r = relDe(p, c), f = c.T.faccao[c.T.entidade[p.entidade_id].faccao_id]; return !r ? 'Sem facção' : `${f.nome}: ${REL[r][1].toLowerCase()}`; },
     legenda: c => { const m = relacoesCom(c), n = {}; for (const t of Object.values(m)) n[t] = (n[t] ?? 0) + 1; return Object.entries(REL).filter(([k]) => k === 'eu' || k === 'neutro' || n[k]).map(([k, [cor, t]]) => [cor, k === 'eu' || k === 'neutro' ? t : `${t} (${n[k]})`]); },
     nota: 'Relações da facção em jogo. Os vassalos de domínio aparecem mais claros. A lista completa está em "Relações entre facções", logo abaixo.' },
+  { id: 'guerra', nome: 'Guerra', fronteira: 1,
+    cor(p, c) { const g = guerraDe(p, c); return g ? cheia(hex(GUERRA[g][0]), g === 'paz' ? 120 : 225) : VAZIO; },
+    valor: (p, c) => { const g = guerraDe(p, c), f = c.T.faccao[c.T.entidade[p.entidade_id].faccao_id]; return !g ? 'Sem facção' : `${f.nome}: ${GUERRA[g][1].toLowerCase()}${p.cerco ? ' (sob cerco)' : ''}`; },
+    legenda: () => Object.values(GUERRA),
+    nota: 'Frentes da facção em jogo. Ocupadas não pagam imposto ao dono; capitais não se cedem na paz.' },
   { id: 'materia', nome: 'Matéria-prima', cor: (p, c) => cheia(hex(c.base.bem[p.bem].cor), 235), valor: p => p.bem, legenda: c => conta(c, p => p.bem).map(([k, q]) => [c.base.bem[k].cor, `${k} (${q})`]) },
   { id: 'prosperidade', nome: 'Prosperidade', cor: p => cheia(escala(VERDE, (p.prosperidade - 1) / 9), 230), valor: (p, c) => `${p.prosperidade}. ${c.base.nivelP[p.prosperidade].nome}`, legenda: c => faixas(c.base.nivelP, VERDE, 10) },
   { id: 'exploracao', nome: 'Exploração', cor: p => cheia(escala(OCRE, (p.exploracao - 1) / 5), 230), valor: (p, c) => `${p.exploracao}. ${c.base.nivelE[p.exploracao].nome}`, legenda: c => faixas(c.base.nivelE, OCRE, 6) },

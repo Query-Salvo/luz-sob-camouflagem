@@ -74,11 +74,11 @@ function topo() {
   const bloco = (r, v, k = '', x = '') => `<div class="${x}"><span>${r}</span><b class="${k}">${v}</b></div>`;
   $('cofre').innerHTML = bloco('Tesouro', num(f.tesouro), f.tesouro < 0 ? 'ruim' : '') + bloco('Lucro por turno', (e.lucro >= 0 ? '+' : '−') + num(Math.abs(e.lucro)), e.lucro >= 0 ? 'bom' : 'ruim') + (gasto ? bloco('Em ordens', '−' + num(gasto)) : '') + bloco('População', num(e.populacao), '', 'extra') + bloco('Reservas', num(e.reservas), '', 'extra');
 }
-const imp = e => ['diplomacia', 'alerta', 'recusada'].includes(e.tipo) ? 0 : e.faccao_id === jogo.eu ? 1 : 2, porImportancia = (a, b) => b.turno - a.turno || imp(a) - imp(b);
+const imp = e => ['diplomacia', 'batalha', 'cerco', 'alerta', 'recusada'].includes(e.tipo) ? 0 : e.faccao_id === jogo.eu ? 1 : 2, porImportancia = (a, b) => b.turno - a.turno || imp(a) - imp(b);
 function diario() {
   // em cada turno, primeiro a diplomacia e os alertas, depois o que é da facção em jogo, depois o resto
   const outra = e => e.dados?.faccoes?.find(f => f !== jogo.eu) ?? 0;
-  let t = 0; $('diario').innerHTML = jogo.eventos.length ? [...jogo.eventos].sort(porImportancia).slice(0, 150).map(e => { const cab = e.turno !== t ? `<h4>Turno ${t = e.turno}</h4>` : ''; return `${cab}<button class="${e.faccao_id === jogo.eu || e.dados?.faccoes?.includes(jogo.eu) ? 'meu ' : ''}${e.tipo === 'alerta' || e.tipo === 'recusada' ? 'alerta' : ''}" data-p="${+(e.dados?.provincia ?? 0)}" ${e.tipo === 'diplomacia' ? `data-f="${+outra(e)}"` : ''} ${e.tipo === 'tecnologia' ? `data-t="${esc(e.dados.tecnologia)}"` : ''} ${e.dados?.personagem ? `data-r="${+e.dados.personagem}"` : ''}>${esc(e.texto)}</button>`; }).join('') : '<p class="sub">Nada aconteceu ainda. Dê suas ordens e passe o turno.</p>';
+  let t = 0; $('diario').innerHTML = jogo.eventos.length ? [...jogo.eventos].sort(porImportancia).slice(0, 150).map(e => { const cab = e.turno !== t ? `<h4>Turno ${t = e.turno}</h4>` : ''; return `${cab}<button class="${e.faccao_id === jogo.eu || e.dados?.faccoes?.includes(jogo.eu) ? 'meu ' : ''}${e.tipo === 'alerta' || e.tipo === 'recusada' ? 'alerta' : ''}" data-p="${+(e.dados?.provincia ?? 0)}" ${e.tipo === 'diplomacia' && !e.dados?.provincia ? `data-f="${+outra(e)}"` : ''} ${e.tipo === 'tecnologia' ? `data-t="${esc(e.dados.tecnologia)}"` : ''} ${e.dados?.personagem ? `data-r="${+e.dados.personagem}"` : ''}>${esc(e.texto)}</button>`; }).join('') : '<p class="sub">Nada aconteceu ainda. Dê suas ordens e passe o turno.</p>';
 }
 async function recarregar() { const e = await pega('api/estado'); jogo.estado = e; jogo.T = e.tabelas; jogo.eventos = e.eventos; jogo.historico = e.historico; jogo.renovar(); if (camadas) { politica(); pintar(700); tudo(); } }
 function tudo() { if (jogo.exercito && !jogo.T.exercito[jogo.exercito]) jogo.exercito = 0; topo(); diario(); legenda(); relacoes(); painel.mostrar(); arvore.mostrar(); }
@@ -102,7 +102,7 @@ async function chegou(m) {
   for (const t in m.delta) { for (const l of m.delta[t].mudou) { const a = jogo.T[t][l.id]; if (t === 'provincia' && a && (a.exploracao !== l.exploracao || a.prosperidade !== l.prosperidade || a.entidade_id !== l.entidade_id)) { desenho.acender(l.id, agora); dono ||= a.entidade_id !== l.entidade_id; } jogo.T[t][l.id] = l; } for (const i of m.delta[t].saiu) delete jogo.T[t][i]; }
   jogo.renovar(); jogo.eventos = [...[...m.eventos].reverse(), ...jogo.eventos].sort(porImportancia).slice(0, 300); jogo.historico.push(...m.historico);
   for (const e of m.eventos) { if (e.tipo === 'marcha' && !calmo) camadas.marchar(e.dados.exercito, e.dados.passos, agora); else if (e.dados?.provincia) desenho.acender(e.dados.provincia, agora); }
-  if (dono) politica(); if (m.delta.provincia || dono || m.delta.cidade || (m.delta.relacao && jogo.modo.id === 'diplomacia')) pintar(900); tudo(); retratos?.chegou(m);
+  if (dono) politica(); if (m.delta.provincia || dono || m.delta.cidade || (m.delta.relacao && ['diplomacia', 'guerra'].includes(jogo.modo.id))) pintar(900); tudo(); retratos?.chegou(m);
 }
 
 // ---------- controles
@@ -146,7 +146,7 @@ function controles() {
   fecha(); estreito.onchange = () => { if (estreito.matches) fecha(); else caixas[0].open = true; }; for (const d of caixas) d.addEventListener('toggle', () => d.open && fecha(d)); tela.addEventListener('pointerdown', () => fecha());
   const opcoes = npc => jogo.lista('faccao').filter(f => !!f.npc === npc).sort((a, b) => npc ? a.nome.localeCompare(b.nome, 'pt-BR') : a.id - b.id).map(f => `<option value="${f.id}">${esc(f.nome)}</option>`).join(''), dosNpcs = opcoes(true);
   $('faccao').innerHTML = `<optgroup label="Jogadores">${opcoes(false)}</optgroup>` + (dosNpcs && `<optgroup label="NPCs">${dosNpcs}</optgroup>`); $('faccao').value = jogo.eu;
-  $('faccao').onchange = e => { jogo.eu = +e.target.value; guarda('eu', jogo.eu); const p = jogo.base.prov[jogo.T.faccao[jogo.eu].capital_id]; jogo.selecionar(0); if (jogo.modo.id === 'diplomacia') { pintar(500); legenda(); } voarPara(p.x, p.y, Math.max(C.zoom, 1.8)); topo(); diario(); };
+  $('faccao').onchange = e => { jogo.eu = +e.target.value; guarda('eu', jogo.eu); const p = jogo.base.prov[jogo.T.faccao[jogo.eu].capital_id]; jogo.selecionar(0); if (['diplomacia', 'guerra'].includes(jogo.modo.id)) { pintar(500); legenda(); } voarPara(p.x, p.y, Math.max(C.zoom, 1.8)); topo(); diario(); };
   const porNome = new Map(Object.values(jogo.base.prov).map(p => [p.nome.toLowerCase(), p.id])); $('nomes').innerHTML = [...Object.values(jogo.base.prov)].map(p => `<option value="${esc(p.nome)}">`).join('');
   $('busca').onchange = e => { const q = e.target.value.trim().toLowerCase(); if (!q) return; const id = porNome.get(q) ?? [...porNome].find(([k]) => k.startsWith(q))?.[1]; if (id) { jogo.selecionar(id, true); e.target.value = ''; e.target.blur(); } else avisar('Nenhuma província com esse nome.'); };
   $('relacoes').onclick = e => { const f = +e.target.dataset.f; if (f) jogo.verPais(f); };

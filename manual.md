@@ -36,7 +36,7 @@ Versão de 20/12/2026.
 | **Legenda** e **Camadas** | Explicam as cores e ligam ou desligam partes do mapa: visão em 3D, árvores, cidades e estradas em 3D, exércitos em grupo |
 | **Relações entre facções** | Lista todas as guerras, vassalagens, alianças, rivalidades, acordos comerciais e propostas. Clicar num nome leva ao país |
 
-**Modos de mapa:** Político, Diplomacia (cada país pintado pela relação com a sua facção), Matéria-prima, Prosperidade, Exploração, População, Cultura, Estradas, Cidades e Relevo.
+**Modos de mapa:** Político (província ocupada aparece misturada com a cor de quem ocupa), Diplomacia (cada país pintado pela relação com a sua facção), Guerra (seu território, o que perdeu, o que tomou, o inimigo e o que está sob cerco), Matéria-prima, Prosperidade, Exploração, População, Cultura, Estradas, Cidades e Relevo.
 
 **Três níveis de clique no mapa:**
 
@@ -208,13 +208,15 @@ Ao passar o turno, as fases rodam nesta ordem:
 
 1. **Ordens:** executa a fila de cada facção e desconta os custos.
 2. **Diplomacia:** as facções NPC respondem às propostas; propostas sem resposta há 3 turnos caducam.
-3. **Movimento:** os exércitos andam pela rota.
-4. **Obras:** as obras que terminam ficam prontas (exploração, construção, melhoria).
-5. **Pesquisa:** as pesquisas que terminam aplicam seus bônus.
-6. **Tesouro:** calcula as contas (seção 5) e soma o lucro ao tesouro.
-7. **População:** cada província cresce (seção 9).
-8. **Idade:** os personagens envelhecem.
-9. **Validade:** bônus temporários perdem um turno e somem quando acabam.
+3. **Movimento:** os exércitos andam pela rota. Quem entra numa província com exército inimigo para ali.
+4. **Combate:** exércitos de facções em guerra na mesma província lutam (seção 10B).
+5. **Cerco:** exército parado em terra inimiga sem defensores avança o cerco e, ao completar, ocupa a província.
+6. **Obras:** as obras que terminam ficam prontas (exploração, construção, melhoria).
+7. **Pesquisa:** as pesquisas que terminam aplicam seus bônus.
+8. **Tesouro:** calcula as contas (seção 5) e soma o lucro ao tesouro.
+9. **População:** cada província cresce (seção 9).
+10. **Idade:** os personagens envelhecem.
+11. **Validade:** bônus temporários perdem um turno e somem quando acabam.
 
 Depois disso o turno avança, e o histórico guarda população, tesouro, rendimentos, gastos e lucro de cada facção.
 
@@ -292,7 +294,7 @@ O painel mostra disciplina, logística, marcha, esprit de corps, cerco, fortific
 Hoje só a **marcha** tem efeito no mapa. Os outros vão valer quando houver combate no mapa.
 
 ### O que os exércitos ainda não fazem
-Não lutam no mapa, não sitiam e não embarcam: a guerra da diplomacia ainda não faz os exércitos combaterem. Os navios ainda não têm sistema.
+Ainda não embarcam e não têm general. Os navios ainda não têm sistema. Combate e cerco estão na seção 10B.
 
 ---
 
@@ -312,10 +314,25 @@ Cada par de facções pode ter estas relações. Todas aparecem no painel do pa�
 - "Por habitante" é a população do **núcleo** de quem paga, com o mesmo desconto da vassalagem: × (1 − reputação) × (1 + bônus diplomáticos). O painel mostra quanto cada relação custaria antes de você agir.
 - **Ordens:** clique no país da outra facção (1º clique). A seção "Sua diplomacia com…" tem os botões. A ordem vale quando o turno passa e pode ser cancelada antes.
 - **Propostas:** a facção que recebe aceita ou recusa no painel dela. Uma **NPC** responde no mesmo turno: aceita comércio, alianças e paz de quem não é seu rival, aceita vassalos e nunca vira vassala. Proposta sem resposta caduca em 3 turnos.
+- **Paz:** três termos. **Branca:** cada um fica com o que é seu. **Exigindo:** quem propõe leva as províncias do outro que ocupa. **Cedendo:** quem propõe entrega as suas que o outro ocupa. Capitais nunca se cedem. Na paz, todas as outras ocupações entre os dois voltam ao dono. Um NPC aceita a paz branca se não estiver ganhando por mais de 1 província, aceita ceder sempre e só aceita entregar províncias se estiver perdendo por 2 ou mais.
 - **Chamado às armas:** quem declara guerra puxa os próprios aliados plenos e vassalos; do outro lado entram os aliados (plenos e defensivos), o suserano e os vassalos de quem foi atacado. Ninguém entra contra um aliado seu nem contra o próprio suserano ou vassalo. Cada par em guerra é uma relação separada, e cada um custa.
 - **Regras:** não se declara guerra a um aliado (rompa antes) nem ao próprio vassalo (liberte antes). Rivais não se aliam. Guerra rompe acordos comerciais e propostas pendentes entre os dois. Um vassalo que declara guerra ao suserano sai da vassalagem.
 - Os vassalos de domínio (seção 5) continuam como antes; a vassalagem entre facções é outra coisa, para quando um jogador ou NPC inteiro se submete a outro.
 - Os custos e a renda do comércio são **proposta**: ficam na tabela `regra` (DIP_ALIANCA, DIP_DEFENSIVA, DIP_COMERCIO, RENDA_COMERCIO, DIP_RIVAL, DIP_GUERRA, TURNOS_PROPOSTA).
+
+---
+
+## 10B. Guerra no mapa
+
+- **Encontro:** um exército que entra numa província com exército de facção em guerra com a sua para ali, mesmo que a rota continue.
+- **Batalha:** cada lado soma a força dos seus exércitos: homens × qualidade da tropa × disciplina/100 × (choque + fogo + manobra)/300 × esprit/100. Qualidade: infantaria leve 1; infantaria pesada 1,35; cavalaria leve 1,4; cavalaria pesada 1,8; **levas valem 60%** do mesmo tipo regular. Quem luta na própria terra tem +15%. Cada lado tira um fator de sorte entre 0,8 e 1,2, repetível: voltar e repetir o turno dá o mesmo resultado.
+- **Lados:** a facção mais forte presente contra todas as que estão em guerra com ela; quem é inimigo dos inimigos dela, e não dela, luta junto.
+- **Baixas:** o vencido perde de 22% a 42% (mais quanto maior a diferença de força), o vencedor de 3% a 12%. Os mortos saem da população do núcleo da facção, então levas mortas não voltam a ser convocáveis.
+- **Recuo:** o vencido recua para um vizinho sem inimigo, de preferência sob seu controle. Sem para onde ir, o exército é destruído. Exércitos com menos de 50 homens se dissolvem.
+- **Cerco:** um exército de pelo menos 500 homens, **parado** (sem rota) numa província controlada por quem está em guerra com ele, e sem defensores, avança o cerco a cada turno: Cerco de quem ataca ÷ Fortificações de quem defende (cerca de 1 por turno). Precisa de: 1 sem cidade; 2 em cidade pequena ou média; 3 em cidade grande ou sede de vassalo; 4 numa capital; × 1,25 com muralhas; × 1,5 com castelo. Se o exército sai, o cerco volta a zero.
+- **Ocupação:** completo o cerco, a província passa a ser controlada por quem a tomou. **Ocupada não paga imposto, não produz e não manda tributo ao dono.** O dono (ou um aliado dele) a retoma da mesma forma, com outro cerco.
+- O painel da província mostra a ocupação, o cerco em curso e a defesa; o da facção mostra o placar de cada guerra e os botões de paz.
+- Os números desta seção são **proposta**. Ficam em `motor/guerra.mjs`.
 
 ---
 
@@ -419,8 +436,7 @@ As perdas de cada lado são pesadas pelo valor (pontos) das unidades em fuga ou 
 ## 13. O que ainda não existe
 
 - **Partida compartilhada e login:** cada pessoa joga sozinha, por qualquer facção.
-- **Guerra no mapa:** os exércitos marcham, mas não lutam, não sitiam e não embarcam. A batalha campal ainda não está ligada ao mapa.
-- **Efeitos de guerra:** a guerra existe na diplomacia, mas ainda não muda nada além do custo e dos aliados chamados (sem combate, cerco ou tomada de províncias).
+- **Guerra:** a batalha no mapa é automática; a batalha campal ainda não está ligada a ela. Não há generais, embarque, cansaço de guerra nem indenização em dinheiro, e os NPCs não movem exércitos.
 - **Eventos e marinha.**
 - **Efeitos das construções fixas.**
 - **Prosperidade dinâmica.**
@@ -440,6 +456,7 @@ Para quem edita o jogo (pasta `jogo/`):
 | Matérias-primas, manufaturas, receitas e preços | `dados/materias_primas.py`, `dados/manufaturas.py` |
 | Contas da economia | `motor/economia.mjs` |
 | Regras da diplomacia (chamado às armas, resposta dos NPCs) | `motor/diplomacia.mjs` |
+| Combate, cerco e ocupação | `motor/guerra.mjs` |
 | Ordens | `motor/ordens/` (um arquivo por ordem) |
 | Fases do turno | `motor/fases/` e a lista em `motor/turno.mjs` |
 | Tecnologia (custo e prazo) | `motor/tecnologia.mjs`; a árvore em `arvore/arvore_tecnologia.json` |

@@ -2,6 +2,7 @@
 import { mercado, producao, dominio } from '../motor/economia.mjs';
 import { contexto } from '../motor/contexto.mjs';
 import { cabe, vagas } from '../motor/ordens/construir.mjs';
+import { ocupadasPor, cercoNecessario, controle } from '../motor/guerra.mjs';
 // resumo das fichas dos vassalos (fichas/vassalos/*.xlsx, levado ao jogo por scripts/26_vassalos_no_jogo.py)
 let FICHA_VAS = {}; fetch('mapa/vassalos.json').then(r => r.ok ? r.json() : {}).then(j => { FICHA_VAS = j; }).catch(() => {});
 export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
@@ -30,6 +31,12 @@ export function criarPainel(el, jogo) {
   const TR = { alianca: 'Aliança', defensiva: 'Aliança defensiva', comercio: 'Acordo comercial', paz: 'Paz' };
   const fn = id => `<button class="link" data-a="pais" data-id="${id}">${esc(jogo.T.faccao[id]?.nome ?? '?')}</button>`;
   const dipB = (rot, d, forte) => `<button ${forte ? 'class="forte" ' : ''}data-a="dip" data-d="${esc(JSON.stringify(d))}">${rot}</button>`;
+  // paz: branca sempre; exigir só se você ocupa algo dele; ceder só se ele ocupa algo seu
+  function pazes(eu, outro) {
+    const T = jogo.T, meu = ocupadasPor(T, outro, eu).length, dele = ocupadasPor(T, eu, outro).length, pv = k => k === 1 ? '1 província' : `${k} províncias`;
+    return `<small>Placar: você ocupa ${pv(meu)} dele; ele ocupa ${pv(dele)} suas (capitais não contam).</small><div class="acoes">${dipB('Paz branca', { acao: 'propor', alvo: outro, tipo: 'paz', termos: 'branca' })}` +
+      (meu ? dipB(`Paz exigindo ${pv(meu)}`, { acao: 'propor', alvo: outro, tipo: 'paz', termos: 'exigir' }, 1) : '') + (dele ? dipB(`Paz cedendo ${pv(dele)}`, { acao: 'propor', alvo: outro, tipo: 'paz', termos: 'ceder' }) : '') + '</div>';
+  }
   const porTurno = (g, r) => `<small>${g ? `Gasto ${num(g)}` : 'Sem gasto'}${r ? `, renda ${num(r)}` : ''} por turno</small>`;
   // quanto cada relação custaria por turno à facção f (mesma conta do motor)
   function custoRel(f, tipo) {
@@ -41,14 +48,16 @@ export function criarPainel(el, jogo) {
     const linha = x => {
       const o = fn(x.outro); let t, b = '';
       if (x.tipo === 'vassalagem') { t = x.papel === 'vassalo' ? `Vassalo de ${o}` : `Suserano de ${o}`; if (minha && x.papel === 'suserano') b = dipB('Libertar', { acao: 'romper', id: x.id }); }
-      else if (x.tipo === 'guerra') { t = `Em guerra com ${o}<small>${x.papel === 'atacante' ? 'Declarou a guerra' : 'Foi atacado'}</small>`; if (minha) b = dipB('Propor paz', { acao: 'propor', alvo: x.outro, tipo: 'paz' }); }
+      else if (x.tipo === 'guerra') { t = `Em guerra com ${o}<small>${x.papel === 'atacante' ? 'Declarou a guerra' : 'Foi atacado'}</small>`; if (minha) return `<div class="item rel-guerra">${t}${porTurno(x.gasto, x.renda)}${pazes(fid, x.outro)}</div>`; }
       else if (x.tipo === 'rival') { t = x.papel === 'declarou' ? `Rival declarado: ${o}` : `${o} o declarou rival`; if (minha && x.papel === 'declarou') b = dipB('Desfazer', { acao: 'romper', id: x.id }); }
       else { t = `${TR[x.tipo]} com ${o}`; if (minha) b = dipB('Romper', { acao: 'romper', id: x.id }); }
       return `<div class="item rel-${x.tipo}"><div class="cab"><span>${t}${porTurno(x.gasto, x.renda)}</span>${b}</div></div>`;
     };
     const props = jogo.lista('relacao').filter(r => r.situacao === 'proposta' && (r.a === fid || r.b === fid)).map(r => {
       const de = r.proposta_por, para = de === r.a ? r.b : r.a, prazo = (jogo.base.regra.TURNOS_PROPOSTA ?? 3) - (jogo.estado.turno - r.desde);
-      const t = r.tipo === 'vassalagem' ? (de === r.a ? `${fn(r.a)} oferece-se como vassalo de ${fn(r.b)}` : `${fn(r.b)} exige que ${fn(r.a)} seja seu vassalo`) : `${fn(de)} propõe ${r.tipo === 'paz' ? 'a paz' : TR[r.tipo].toLowerCase()} a ${fn(para)}`;
+      const tm = r.tipo === 'paz' && JSON.parse(r.termos ?? '{}'), k = tm?.provincias?.length ?? 0, pv = k === 1 ? '1 província' : `${k} províncias`;
+      const paz = !tm ? '' : tm.tipo === 'exigir' ? `, exigindo ${pv} de ${fn(para)}` : tm.tipo === 'ceder' ? `, cedendo ${pv} a ${fn(para)}` : ' branca';
+      const t = r.tipo === 'vassalagem' ? (de === r.a ? `${fn(r.a)} oferece-se como vassalo de ${fn(r.b)}` : `${fn(r.b)} exige que ${fn(r.a)} seja seu vassalo`) : r.tipo === 'paz' ? `${fn(de)} propõe a paz a ${fn(para)}${paz}` : `${fn(de)} propõe ${TR[r.tipo].toLowerCase()} a ${fn(para)}`;
       const b = minha && para === fid ? `<div class="acoes">${dipB('Aceitar', { acao: 'aceitar', id: r.id }, 1)}${dipB('Recusar', { acao: 'recusar', id: r.id })}</div>` : `<small>${T.faccao[para]?.npc ? 'O NPC responde quando o turno passar' : `Esperando resposta${prazo > 0 ? ` (caduca em ${prazo === 1 ? '1 turno' : `${prazo} turnos`})` : ''}`}</small>`;
       return `<div class="item rel-proposta">${t}${b}</div>`;
     });
@@ -58,7 +67,7 @@ export function criarPainel(el, jogo) {
     // o que a facção em jogo pode fazer com esta
     const tem = t => jogo.lista('relacao').some(r => r.situacao === 'ativa' && r.tipo === t && ((r.a === eu && r.b === fid) || (r.a === fid && r.b === eu)));
     const susDe = f => jogo.lista('relacao').find(r => r.situacao === 'ativa' && r.tipo === 'vassalagem' && r.a === f)?.b, aliado = tem('alianca') || tem('defensiva'), rival = jogo.lista('relacao').some(r => r.situacao === 'ativa' && r.tipo === 'rival' && r.a === eu && r.b === fid);
-    const bs = tem('guerra') ? [dipB('Propor paz', { acao: 'propor', alvo: fid, tipo: 'paz' }, 1)] : [
+    const bs = tem('guerra') ? [pazes(eu, fid)] : [
       !aliado && susDe(fid) !== eu && dipB('Declarar guerra', { acao: 'declarar', alvo: fid, tipo: 'guerra' }),
       !aliado && !rival && dipB('Propor aliança', { acao: 'propor', alvo: fid, tipo: 'alianca' }),
       !aliado && !rival && dipB('Propor aliança defensiva', { acao: 'propor', alvo: fid, tipo: 'defensiva' }),
@@ -88,7 +97,7 @@ export function criarPainel(el, jogo) {
     const lista = doms.map(d => { const c = dominio(jogo.base, jogo.estado, d.id); return `<div class="item"><div class="cab"><span><b>${esc(d.tipo === 'núcleo' ? `Núcleo: ${d.nome}` : d.nome)}</b><small>${d.tipo === 'núcleo' ? `${c.provincias} províncias, ${num(c.populacao)} hab.` : `Vassalo · ${c.provincias} províncias, ${num(c.populacao)} hab. · tributo ${num(c.tributo)}`}</small></span><button data-a="dominio" data-id="${d.id}">Ver</button></div></div>`; }).join('');
     return cab(f.nome, `${f.npc ? 'NPC · ' : ''}${esc(f.rank)}<br>${esc(f.governante)}`, !minha || jogo.nivel === 1, f) + `<p class="sub">${jogo.nivel === 1 ? 'País selecionado. Clique de novo no mapa para ver o domínio; mais uma vez, a província.' : 'Clique numa província: o 1º clique mostra o país, o 2º o domínio (núcleo ou vassalo) e o 3º a província.'}</p>` + (minha ? ordens() : '') + `<h3>${doms.length > 1 ? `Domínios (${doms.length})` : 'Domínio'}</h3>${lista}${diplomacia(f.id)}<h3>Tecnologia</h3>${pesquisa(f.id)}` +
       `<h3>Contas do turno</h3>` + dl([['Impostos', num(e.impostos)], ['Matérias-primas', num(e.materias)], ['Lucro das construções', num(e.construcoes)], ['Tributos dos vassalos', num(e.tributos)], ['Comércio dos vassalos', num(e.comercio_vassalos)], ...[['Acordos comerciais', e.comercio_acordos], ['Tributo de facções vassalas', e.tributo_faccoes], ['Subsídio do suserano', e.subsidio_suserano]].filter(x => x[1]).map(([a, b]) => [a, num(b)]), ['Rendimentos', num(e.rendimentos), 1], ['Estabilidade', num(e.estabilidade)], ['Vassalagem', num(e.vassalagem)], ...[['Diplomacia com facções', e.diplomacia], ['Tributo ao suserano', e.tributo_suserano]].filter(x => x[1]).map(([a, b]) => [a, num(b)]), ['Exércitos e levas', num(e.exercito)], ['Gastos', num(e.gastos), 1], ['Lucro', sinal(e.lucro), 1]]) +
-      `<h3>Tesouro</h3>${grafico(f.id)}<h3>Estado</h3>` + dl([['Províncias, com vassalos', e.provincias], ['População do núcleo', num(e.populacao)], ['População dos vassalos', num(e.populacao_vassalos)], ['Centralização', e.centralizacao.toLocaleString('pt-BR')], ['Taxa base', e.taxa.toLocaleString('pt-BR', { maximumFractionDigits: 1 })], ['Disciplina', num(e.disciplina)], ['Reservas', num(e.reservas)]]) +
+      `<h3>Tesouro</h3>${grafico(f.id)}<h3>Estado</h3>` + dl([['Províncias, com vassalos', e.provincias], ...(e.ocupadas ? [['Ocupadas pelo inimigo', `<span class="ruim">${e.ocupadas}</span>`]] : []), ['População do núcleo', num(e.populacao)], ['População dos vassalos', num(e.populacao_vassalos)], ['Centralização', e.centralizacao.toLocaleString('pt-BR')], ['Taxa base', e.taxa.toLocaleString('pt-BR', { maximumFractionDigits: 1 })], ['Disciplina', num(e.disciplina)], ['Reservas', num(e.reservas)]]) +
       `<h3>Militar</h3>` + dl([["Esprit d'corps", num(e.esprit)], ['Marcha', num(e.marcha)], ['Logística', num(e.logistica)], ['Choque', num(e.choque)], ['Fogo', num(e.fogo)], ['Manobra', num(e.manobra)], ['Coesão', num(e.coesao)], ['Iniciativa', num(e.iniciativa)], ['Cerco', num(e.cerco)], ['Fortificações', num(e.fortificacoes)]]) + levas(f.id, e, minha) +
       (ex.length ? `<h3>Exércitos</h3>${ex.map(x => `<div class="item"><div class="cab"><span><b>${esc(x.nome)}</b><small>${num(x.efetivo)} de ${esc(x.tipo)}${x.leva ? ' (levas)' : ''}, em ${esc(jogo.base.prov[x.provincia_id].nome)}</small></span><button data-a="exercito" data-id="${x.id}">Ver</button></div></div>`).join('')}` : '') +
       (obras.length ? `<h3>Obras</h3>${obras.map(o => `<div class="item"><button data-a="ir" data-id="${o.provincia_id}" style="float:right">Ver</button>${({ explorar: 'Exploração', construir: 'Construção nova', melhorar: 'Melhoria' })[o.tipo]} em ${esc(jogo.base.prov[o.provincia_id].nome)}<small>${o.turnos_restantes === 1 ? 'Falta 1 turno' : `Faltam ${o.turnos_restantes} turnos`}</small></div>`).join('')}` : '');
@@ -113,6 +122,13 @@ export function criarPainel(el, jogo) {
     const b = jogo.base, T = jogo.T, p = T.provincia[id], q = b.prov[id], e = T.entidade[p.entidade_id], f = T.faccao[e.faccao_id], minha = e.faccao_id === jogo.eu, nucleo = minha && e.tipo === 'núcleo', pm = f ? prim(f.id, 'PRODUCAO_POR_MIL') : b.regra.PRODUCAO_POR_MIL, un = producao(b, p, pm);
     let h = cab(q.nome, `${f ? `<i style="display:inline-block;width:10px;height:10px;background:${f.cor};border:1px solid #24130f"></i> ` : ''}${esc(!f ? `${e.nome}, sem facção` : e.tipo === 'núcleo' ? f.nome : `${e.nome}, vassalo de ${f.nome}`)}${f ? `<br>${f.npc ? 'NPC · ' : ''}${esc(f.rank)} · ${esc(f.governante)}` : ''}`, true, f);
     h += dl([['População', num(p.populacao)], ['Prosperidade', `${p.prosperidade}. ${b.nivelP[p.prosperidade].nome}`], ['Terreno', esc(q.bioma)], ['Cultura', esc(q.cultura)], ['Estrada', esc(q.estrada)], ['Água', [q.costeira && 'costa', q.rio && 'rio'].filter(Boolean).join(' e ') || 'sem acesso']]);
+    if (f) {
+      const k = controle(T, id), sitiantes = jogo.lista('exercito').filter(x => x.provincia_id === id && x.faccao_id !== k && jogo.lista('relacao').some(r => r.tipo === 'guerra' && r.situacao === 'ativa' && ((r.a === x.faccao_id && r.b === k) || (r.b === x.faccao_id && r.a === k))));
+      const nec = cercoNecessario(ctx(), id), fx = T.cidade[id]?.fixas ?? '';
+      if (p.ocupante) h += `<p class="ruim"><b>Ocupada por ${esc(T.faccao[p.ocupante]?.nome)}.</b> Não paga imposto nem produz para ${esc(f.nome)} até ser retomada ou a guerra acabar.</p>`;
+      if (p.cerco > 0) h += `<p class="ruim">Sob cerco de ${esc([...new Set(sitiantes.map(x => T.faccao[x.faccao_id].nome))].join(', ') || '?')}: ${p.cerco.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} de ${nec.toLocaleString('pt-BR', { maximumFractionDigits: 2 })}.</p>`;
+      h += `<p class="sub">Defesa contra cerco: ${nec.toLocaleString('pt-BR', { maximumFractionDigits: 2 })} turnos-base${/Muralhas|Castelo/.test(fx) ? ` (${[/Muralhas/.test(fx) && 'muralhas', /Castelo/.test(fx) && 'castelo'].filter(Boolean).join(' e ')})` : ''}, divididos pelo Cerco de quem ataca sobre as Fortificações de quem defende.</p>`;
+    }
     h += `<h3>${esc(p.bem)}</h3>` + dl([['Exploração', `${p.exploracao}. ${b.nivelE[p.exploracao].nome}`], ['Produção por turno', `${num(un)} un.`], ['Valor', num(un * b.bem[p.bem].preco)]]);
     const ob = jogo.lista('obra').filter(o => o.provincia_id === id), oe = ob.find(o => o.tipo === 'explorar'), dada = pend().some(o => o.tipo === 'explorar' && JSON.parse(o.dados).provincia === id);
     if (minha && p.exploracao < 6) { const n = b.nivelE[p.exploracao + 1], custo = n.custo * b.bem[p.bem].preco / prim(jogo.eu, 'PRECO_REF_EXPLORACAO'); h += oe ? `<p class="sub">Em obra: ${oe.turnos_restantes} turno(s) para o próximo nível.</p>` : dada ? '<p class="sub">Melhoria ordenada para este turno.</p>' : `<button data-a="explorar" data-id="${id}">Subir para ${n.nome}: ${num(custo)}, ${n.turnos} turno(s)</button>`; }
