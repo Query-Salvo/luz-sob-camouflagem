@@ -1,6 +1,7 @@
 // Guerra no mapa: combate automático, retirada, cerco e ocupação. Usado pelas fases combate e cerco e pela paz.
 // Os números marcados (proposta) ficam aqui até o autor decidir; os atributos militares vêm da economia (disciplina, choque, fogo...).
 import { emGuerra } from './diplomacia.mjs';
+import { temFixa, FIXA } from './economia.mjs';
 
 // qualidade de cada tipo de tropa por homem (proposta); levas valem 60% da tropa regular do mesmo tipo
 export const QUALIDADE = { 'Infantaria leve': 1, 'Infantaria pesada': 1.35, 'Cavalaria leve': 1.4, 'Cavalaria pesada': 1.8 };
@@ -87,7 +88,7 @@ export function sitiar(c) {
     const hostis = Object.values(T.exercito).filter(x => x.provincia_id === p && emGuerra(T, x.faccao_id, k) && JSON.parse(x.rota).length === 0);
     const por = {}; for (const x of hostis) por[x.faccao_id] = (por[x.faccao_id] ?? 0) + x.efetivo;
     const s = Object.keys(por).map(Number).sort((a, b) => por[b] - por[a])[0]; if (!s || por[s] < MINIMO_CERCO) continue;
-    const prov = T.provincia[p], precisa = cercoNecessario(c, p), passo = Math.max(0.25, eco[s].cerco / Math.max(1, eco[k].fortificacoes));
+    const prov = T.provincia[p], precisa = cercoNecessario(c, p), passo = Math.max(0.25, eco[s].cerco / Math.max(1, eco[k].fortificacoes + (temFixa(T, p, 'Castelo') ? FIXA.CASTELO_FORT : 0)));   // Castelo: +5 de Fortificações ali
     sitiadas.add(p); prov.cerco = Math.round((prov.cerco + passo) * 1000) / 1000;
     if (prov.cerco + 1e-9 < precisa) { if (prov.cerco === Math.round(passo * 1000) / 1000) c.evento('cerco', s, `${nome(s)} cerca ${c.nome(p)} (${nome(k)}): ${Math.ceil((precisa - prov.cerco) / passo) + 1} turnos estimados`, { provincia: p, faccoes: [s, k] }); continue; }
     const volta = s === d || (d != null && !emGuerra(T, s, d));

@@ -3,6 +3,7 @@
 // aceitar / recusar: id da proposta recebida. romper: id da relação (guerra só acaba com paz).
 import { entre, ativa, suseranoDe, destinatario, guerra, efetivar } from '../diplomacia.mjs';
 import { ocupadasPor } from '../guerra.mjs';
+import { mudar, REP } from '../reputacao.mjs';
 // paz: dados.termos = 'branca' (padrão), 'exigir' (as províncias do alvo que você ocupa) ou 'ceder' (as suas que o alvo ocupa)
 const PROPOSTAS = { alianca: 'uma aliança', defensiva: 'uma aliança defensiva', comercio: 'um acordo comercial', paz: 'a paz', vassalo: 'tornar-se seu vassalo', suserano: 'que se torne seu vassalo' };
 const n = (c, id) => c.T.faccao[id]?.nome ?? '?';
@@ -61,6 +62,7 @@ export default {
     const r = T.relacao[id];
     if (acao === 'aceitar') return efetivar(c, r);
     delete T.relacao[id];
+    if (acao === 'romper' && r.situacao === 'ativa' && REP.ROMPER[r.tipo]) mudar(c, f, REP.ROMPER[r.tipo], r.tipo === 'vassalagem' ? `libertou ${n(c, r.a)}` : `rompeu ${({ alianca: 'a aliança', defensiva: 'a aliança defensiva', comercio: 'o acordo comercial' })[r.tipo]} com ${n(c, r.a === f ? r.b : r.a)}`);
     c.evento('diplomacia', f, acao === 'recusar' ? `${n(c, f)} recusou a proposta de ${n(c, r.proposta_por)}` : `${n(c, f)} rompeu: ${r.tipo === 'vassalagem' ? `${n(c, r.a)} deixa de ser vassalo` : `${({ alianca: 'aliança', defensiva: 'aliança defensiva', comercio: 'acordo comercial', rival: 'rivalidade' })[r.tipo]} com ${n(c, r.a === f ? r.b : r.a)}`}`, { faccoes: [r.a, r.b] });
   }
 };

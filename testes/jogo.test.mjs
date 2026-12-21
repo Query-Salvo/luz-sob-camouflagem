@@ -10,7 +10,7 @@ const nova = () => { const db = semear(':memory:'), msgs = []; return { db, msgs
 const { p: P0 } = nova(), id = n => Object.values(P0.estado.tabelas.faccao).find(f => f.nome === n).id, CAL = id('Império de Calagion');
 
 test('o motor dá os mesmos números das fichas de jogadores e NPCs', () => {
-  const eco = economia(P0.base, P0.estado); let n = 0;
+  const eco = economia(P0.base, P0.estado, { fixas: false }); let n = 0;   // as fichas não têm os efeitos das construções fixas
   for (const [nome, r] of Object.entries(ref)) for (const [k, v] of Object.entries(r)) { n++; const x = eco[id(nome)][k]; assert.ok(Math.abs(x - v) <= Math.max(1e-6 * Math.abs(v), 1e-3), `${nome} ${k}: motor ${x}, ficha ${v}`); }
   assert.equal(Object.keys(ref).length, Object.keys(P0.estado.tabelas.faccao).length); assert.ok(n >= 90 * 26, `só ${n} valores`);
 });
@@ -49,7 +49,7 @@ test('exército recrutado marcha por províncias vizinhas até o destino', () =>
   assert.ok(k < 20); assert.equal(p.estado.tabelas.exercito[e.id].rota, '[]');
 });
 test('pesquisa: pré-requisito, vagas, custo, prazo e bônus aplicado uma vez', () => {
-  const { p } = nova(), T = () => p.estado.tabelas, tec = p.base.tec, eco = () => economia(p.base, p.estado)[CAL], pesq = t => p.ordenar(CAL, 'pesquisar', { tecnologia: t });
+  const { p } = nova(), T = () => p.estado.tabelas, tec = p.base.tec, eco = () => economia(p.base, p.estado, { fixas: false })[CAL], pesq = t => p.ordenar(CAL, 'pesquisar', { tecnologia: t });
   assert.match(pesq('CEN-02').erro, /Privilégios e deveres/); assert.match(pesq('MIL-01').erro, /Já foi/); for (const x of ['XXX', undefined, 'constructor']) assert.ok(pesq(x).erro);
   const a = eco(), teso = T().faccao[CAL].tesouro, r = pesq('CEN-01'); assert.ok(r.ok && Math.abs(r.custo - a.populacao * .05) < 1);
   assert.match(pesq('CEN-01').erro, /andamento/); assert.ok(pesq('COR-01').ok); assert.match(pesq('GOV-01').erro, /vagas/);
@@ -62,7 +62,7 @@ const mod = (T, alvo) => Object.values(T.modificador).filter(m => m.faccao_id ==
 test('todas as 129 tecnologias pesquisadas: contas continuam válidas', () => {
   const { p } = nova(); const e = structuredClone(p.estado); let i = 1e6;
   for (const t of Object.values(p.base.tec)) for (const x of t.efeitos) if (x.tipo === 'bonus') e.tabelas.modificador[++i] = { id: i, faccao_id: CAL, alvo: x.alvo, valor: x.valor, fonte: t.id, turnos_restantes: null };
-  const r = economia(p.base, e)[CAL]; for (const k in r) if (k !== 'relacoes') assert.ok(Number.isFinite(r[k]) && (k === 'lucro' || r[k] >= 0), k);
+  const r = economia(p.base, e)[CAL]; for (const k in r) if (!['relacoes', 'fixas'].includes(k)) assert.ok(Number.isFinite(r[k]) && (k === 'lucro' || r[k] >= 0), k);
 });
 test('partida antiga ganha a árvore sem perder o que foi jogado', () => {
   const { db, p } = nova(); p.turno({ simular: true }); db.exec("DELETE FROM pesquisa; DELETE FROM tecnologia_efeito; DELETE FROM tecnologia; UPDATE foto_turno SET estado = json_remove(estado, '$.pesquisa')");
@@ -82,7 +82,7 @@ test('partida antiga ganha os NPCs sem perder o que foi jogado, inclusive nos tu
   assert.deepEqual(completar(db), ['75 NPCs']); assert.equal(completar(db).length, 0); assert.equal(db.prepare('PRAGMA foreign_key_check').all().length, 0);
   const q = abrirPartida(db), b = q.estado.tabelas; assert.equal(q.estado.turno, 3); assert.equal(Object.keys(b.faccao).length, 90); assert.equal(Object.keys(b.cidade).length, Object.keys(P0.estado.tabelas.cidade).length);
   for (let f = 1; f <= 15; f++) assert.deepEqual(b.faccao[f], a.faccao[f]); for (const t of ['primitivo', 'modificador', 'pesquisa', 'tropa', 'exercito', 'obra']) assert.deepEqual(dele(b, t), dele(a, t)); for (const i in a.provincia) assert.equal(b.provincia[i].populacao, a.provincia[i].populacao);
-  const eco = economia(q.base, q.estado); for (const f in eco) for (const k in eco[f]) if (k !== 'relacoes') assert.ok(Number.isFinite(eco[f][k])); q.voltar(); assert.equal(Object.keys(q.estado.tabelas.faccao).length, 90); q.voltar(); assert.equal(Object.keys(q.estado.tabelas.faccao).length, 90); q.turno({ simular: true }); assert.equal(db.prepare('PRAGMA foreign_key_check').all().length, 0);
+  const eco = economia(q.base, q.estado); for (const f in eco) for (const k in eco[f]) if (!['relacoes', 'fixas'].includes(k)) assert.ok(Number.isFinite(eco[f][k])); q.voltar(); assert.equal(Object.keys(q.estado.tabelas.faccao).length, 90); q.voltar(); assert.equal(Object.keys(q.estado.tabelas.faccao).length, 90); q.turno({ simular: true }); assert.equal(db.prepare('PRAGMA foreign_key_check').all().length, 0);
 });
 test('terra livre de partida antiga passa ao vassalo que a recebeu na semente', () => {
   const { db } = nova(), terra = [1268, 1269, 1318, 1336, 1337, 1353]; db.exec(`INSERT INTO entidade VALUES (900, 'Região 131', 'livre', NULL, 1); UPDATE provincia SET entidade_id = 900 WHERE id IN (${terra}); DELETE FROM construcao WHERE cidade_id IN (1268, 1324)`);
@@ -178,4 +178,20 @@ test('NPC perdendo propõe a paz cedendo o que perdeu', () => {
   const pz = Object.values(T().relacao).find(r => r.tipo === 'paz'); assert.ok(pz, 'o NPC propôs a paz'); assert.equal(pz.proposta_por, G); assert.equal(JSON.parse(pz.termos).tipo, 'ceder');
   assert.ok(p.ordenar(CAL, 'diplomacia', { acao: 'aceitar', id: pz.id }).ok); p.turno();
   assert.ok(deG.every(i => dono(i) === CAL), 'Calagion ficou com as províncias'); assert.ok(!Object.values(T().relacao).some(r => r.tipo === 'guerra' && [r.a, r.b].includes(G)));
+});
+test('construções fixas: paço, mercado, templo, quartel e castelo entram nas contas; ocupada não conta', () => {
+  const { p } = nova(), b = p.base, T = () => p.estado.tabelas, com = economia(b, p.estado)[CAL], sem = economia(b, p.estado, { fixas: false })[CAL], cap = T().faccao[CAL].capital_id;
+  assert.equal(com.centralizacao, sem.centralizacao + 3, 'paço +3 de centralização'); assert.ok(com.estabilidade < sem.estabilidade * 0.9 + 1e-6, 'paço e templos baratearam a estabilidade');
+  assert.ok(com.mercados > 0 && com.materias > sem.materias); assert.ok(com.reservas > sem.reservas); assert.ok(com.manut_fixas > 0);
+  const tp = 'Infantaria pesada', cheio = Object.values(T().tropa).find(t => t.faccao_id === CAL && t.tipo === tp).recrutamento * 1000;
+  assert.ok(Math.abs(p.ordenar(CAL, 'recrutar', { provincia: cap, tropa: tp, quantidade: 1000 }).custo - cheio * 0.9) < 1e-6, 'quartel: recrutar 10% mais barato');
+  T().provincia[cap].ocupante = id('Susserania Áurea'); assert.equal(economia(b, p.estado)[CAL].centralizacao, sem.centralizacao, 'capital ocupada perde o paço');
+});
+test('reputação: cai ao declarar guerra e romper, volta aos poucos à base, e NPC recusa quem tem má fama', () => {
+  const { p } = nova(), T = () => p.estado.tabelas, G = id('Gharazuk'), K = id('Krulmog'), r0 = T().faccao[CAL].reputacao;
+  assert.ok(p.ordenar(CAL, 'diplomacia', { acao: 'declarar', alvo: G, tipo: 'guerra' }).ok); p.turno();
+  const r1 = T().faccao[CAL].reputacao; assert.ok(Math.abs(r1 - (r0 - 0.05)) < 0.003, `${r0} → ${r1}`);
+  p.turno(); assert.ok(T().faccao[CAL].reputacao > r1 && T().faccao[CAL].reputacao < r0, 'volta aos poucos');
+  T().faccao[CAL].reputacao = -0.3; assert.ok(p.ordenar(CAL, 'diplomacia', { acao: 'propor', alvo: K, tipo: 'comercio' }).ok); p.turno();
+  assert.ok(!Object.values(T().relacao).some(r => r.tipo === 'comercio' && [r.a, r.b].includes(CAL)), 'NPC recusou');
 });

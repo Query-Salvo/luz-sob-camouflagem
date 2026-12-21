@@ -143,8 +143,20 @@ Cada construção ocupa uma vaga numa cidade e segue uma **receita**: consome in
 - **Insumos secundários**: o que faltar é importado **25% mais caro** (`PREMIO_IMPORTACAO`).
 - A facção ganha nas duas pontas sem contar em dobro: recebe pela matéria-prima extraída, e a construção paga por ela antes de dar lucro.
 
-### 4.6 Construções fixas (ainda proposta)
-Paço do governo, Castelo, Muralhas, Mercado, Templo, Porto e Quartel aparecem nas cidades, com efeito descrito (por exemplo, Mercado: +5% no valor da produção). **Os efeitos ainda não entram nas contas.**
+### 4.6 Construções fixas (proposta)
+Vêm prontas com a cidade, conforme o rank (não se constroem). Só valem em cidade do **núcleo** que **não esteja ocupada**.
+
+| Construção | Efeito | Manutenção |
+|---|---|---|
+| Paço do governo | +3 de centralização; −10% no custo de estabilidade da facção (vale uma vez) | 30 |
+| Castelo | Cerco 50% mais longo; +5 de Fortificações contra quem sitia ali | 20 |
+| Muralhas | Cerco 25% mais longo | 10 |
+| Mercado | +5% no valor das matérias-primas da província | 5 |
+| Templo | −5% no custo de estabilidade da população da província | 10 |
+| Quartel | +10% nas reservas da facção (vale uma vez); recrutar ali custa 10% menos | 20 |
+| Porto | Ainda sem efeito: não há exportação nem estaleiro | 10 |
+
+O "+1% de acesso a mercado" do Mercado também espera o sistema de comércio. As fichas das facções não incluem esses efeitos; por isso os números do jogo ficam um pouco acima dos da ficha.
 
 ---
 
@@ -170,6 +182,7 @@ Paço do governo, Castelo, Muralhas, Mercado, Templo, Porto e Quartel aparecem n
 |---|---|
 | **Estabilidade** | População do núcleo × 0,2 × (1 − desconto de estabilidade) × (1 + bônus) |
 | **Vassalagem** | População dos vassalos × 0,3 × (1 − reputação) × (1 + bônus diplomáticos) |
+| **Construções fixas** | Soma da manutenção das fixas das cidades livres do núcleo (seção 4.6) |
 | **Diplomacia com facções** | Soma do custo de cada relação (seção 10A) e, para cada facção vassala, população dela × 0,3 × (1 − reputação) × (1 + bônus diplomáticos) |
 | **Tributo ao suserano** | Se a facção é vassala de outra: população do núcleo × 0,38 |
 | **Exércitos e levas** | Soldados de cada exército × manutenção do tipo de tropa; levas convocadas × manutenção de milícia (16 por infante, 32 por cavaleiro) |
@@ -315,6 +328,12 @@ Cada par de facções pode ter estas relações. Todas aparecem no painel do pa�
 - "Por habitante" é a população do **núcleo** de quem paga, com o mesmo desconto da vassalagem: × (1 − reputação) × (1 + bônus diplomáticos). O painel mostra quanto cada relação custaria antes de você agir.
 - **Ordens:** clique no país da outra facção (1º clique). A seção "Sua diplomacia com…" tem os botões. A ordem vale quando o turno passa e pode ser cancelada antes.
 - **Propostas:** a facção que recebe aceita ou recusa no painel dela. Uma **NPC** responde no mesmo turno: aceita comércio, alianças e paz de quem não é seu rival, aceita vassalos e nunca vira vassala. Proposta sem resposta caduca em 3 turnos.
+- **Reputação (dinâmica, proposta):** a da ficha é a base. Ela barateia toda a diplomacia (× (1 − reputação)) e, abaixo de −10%, os NPCs recusam aliança, aliança defensiva e comércio.
+  - Declarar guerra: −5 pontos (−2 contra um rival; −10 a mais se o alvo é o seu suserano).
+  - Romper aliança −5, aliança defensiva −3, acordo comercial −1.
+  - Tomar províncias na paz: −1 por província.
+  - Libertar um vassalo: +2. Firmar aliança, defensiva ou comércio: +0,5 para cada lado.
+  - A cada turno, volta 5% do caminho até a base. Fica entre −50% e +50%. Os números ficam em `motor/reputacao.mjs`.
 - **Paz:** três termos. **Branca:** cada um fica com o que é seu. **Exigindo:** quem propõe leva as províncias do outro que ocupa. **Cedendo:** quem propõe entrega as suas que o outro ocupa. Capitais nunca se cedem. Na paz, todas as outras ocupações entre os dois voltam ao dono. Um NPC aceita a paz branca se não estiver ganhando por mais de 1, aceita ceder sempre e só aceita entregar províncias se estiver perdendo por 2 ou mais. Nessa conta, a capital ocupada vale 3 províncias.
 - **Chamado às armas:** quem declara guerra puxa os próprios aliados plenos e vassalos; do outro lado entram os aliados (plenos e defensivos), o suserano e os vassalos de quem foi atacado. Ninguém entra contra um aliado seu nem contra o próprio suserano ou vassalo. Cada par em guerra é uma relação separada, e cada um custa.
 - **Regras:** não se declara guerra a um aliado (rompa antes) nem ao próprio vassalo (liberte antes). Rivais não se aliam. Guerra rompe acordos comerciais e propostas pendentes entre os dois. Um vassalo que declara guerra ao suserano sai da vassalagem.
@@ -451,7 +470,8 @@ As perdas de cada lado são pesadas pelo valor (pontos) das unidades em fuga ou 
 - **Partida compartilhada e login:** cada pessoa joga sozinha, por qualquer facção.
 - **Guerra:** a batalha no mapa é automática; a batalha campal ainda não está ligada a ela. Não há generais, embarque, cansaço de guerra nem indenização em dinheiro. Os NPCs movem exércitos e propõem a paz, mas não declaram guerra.
 - **Eventos e marinha.**
-- **Efeitos das construções fixas.**
+- **Porto e acesso a mercado** das construções fixas.
+- **Liberações da árvore de tecnologia** (seção 8).
 - **Prosperidade dinâmica.**
 - **Inteligência artificial:** "Outras facções agem" só dá ordens simples de teste.
 - **Comércio entre facções:** a importação usa preço fixo com 25% a mais.
@@ -470,6 +490,8 @@ Para quem edita o jogo (pasta `jogo/`):
 | Contas da economia | `motor/economia.mjs` |
 | Regras da diplomacia (chamado às armas, resposta dos NPCs) | `motor/diplomacia.mjs` |
 | Combate, cerco e ocupação | `motor/guerra.mjs` |
+| Construções fixas | `motor/economia.mjs`, constante `FIXA` |
+| Reputação dinâmica | `motor/reputacao.mjs` |
 | Estratégia militar dos NPCs | `motor/npc.mjs` |
 | Ordens | `motor/ordens/` (um arquivo por ordem) |
 | Fases do turno | `motor/fases/` e a lista em `motor/turno.mjs` |
