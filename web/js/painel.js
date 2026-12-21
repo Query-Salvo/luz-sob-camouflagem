@@ -2,6 +2,8 @@
 import { mercado, producao, dominio } from '../motor/economia.mjs';
 import { contexto } from '../motor/contexto.mjs';
 import { cabe, vagas } from '../motor/ordens/construir.mjs';
+// resumo das fichas dos vassalos (fichas/vassalos/*.xlsx, levado ao jogo por scripts/25_vassalos_no_jogo.py)
+let FICHA_VAS = {}; fetch('mapa/vassalos.json').then(r => r.ok ? r.json() : {}).then(j => { FICHA_VAS = j; }).catch(() => {});
 export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 export const num = x => Math.round(x).toLocaleString('pt-BR');
 const sinal = x => `<span class="${x >= 0 ? 'bom' : 'ruim'}">${x >= 0 ? '+' : '−'}${num(Math.abs(x))}</span>`;
@@ -43,6 +45,8 @@ export function criarPainel(el, jogo) {
     h += `<p class="sub">Domínio selecionado. Clique de novo numa província dele para ver a província.</p>`;
     h += dl([['População', num(c.populacao)], ['Províncias', c.provincias], ['Cidades', c.cidades.length], ['Construções', c.construcoes], ['Principais matérias-primas', bens || '—']]);
     if (!f) return h;
+    const fv = vas && FICHA_VAS[d.nome];
+    if (fv) h += `<h3>Governo</h3>` + dl([['Governante', esc(fv.governante)], ['Rank', esc(fv.rank)], ['Governo', esc(fv.governo)], ['Aptidões (mil./dip./adm.)', `${fv.apt_mil} / ${fv.apt_dip} / ${fv.apt_adm}`], ['Tesouro (ficha)', num(fv.tesouro)]]) + `<p class="sub">Ficha completa: fichas/vassalos/Ficha - ${esc(d.nome)}.xlsx. O laço com o suserano é o tributo abaixo.</p>`;
     if (vas) h += `<h3>Vassalagem</h3>` + dl([['Nível de vassalagem', c.nivel.toLocaleString('pt-BR', { maximumFractionDigits: 2 })], ['Valor das matérias-primas', num(c.materias)], ['Tributo ao suserano', num(c.tributo)], ['Comércio cedido ao suserano (25%)', num(c.comercio)], ['Custo diplomático para o suserano', num(c.custo_diplomatico)], ['Saldo para o suserano', sinal(c.saldo), 1]]);
     else h += `<h3>Contas do núcleo</h3>` + dl([['Impostos', num(c.impostos)], ['Matérias-primas', num(c.materias)], ['Lucro das construções', num(c.lucro_construcoes)], ['Rendimentos do núcleo', num(c.rendimentos), 1]]);
     if (c.cidades.length) h += `<h3>Cidades</h3>${[...c.cidades].sort((a, b) => jogo.base.rank[b.rank].ordem - jogo.base.rank[a.rank].ordem || b.populacao - a.populacao).slice(0, 12).map(k => `<div class="item"><div class="cab"><span><b>${esc(k.nome)}</b><small>${esc(k.rank)}, ${num(k.populacao)} hab.</small></span><button data-a="ir" data-id="${k.id}">Ver</button></div></div>`).join('')}`;

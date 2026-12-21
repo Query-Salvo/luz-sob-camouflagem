@@ -1,0 +1,582 @@
+{
+"Adstrotes": {
+"governante": "Izyaslav, Duque de Avil",
+"rank": "Ducado",
+"governo": "Monarquia Aristocrática Feudal",
+"suserano": "Reino de Avchar",
+"apt_mil": 7,
+"apt_dip": 8,
+"apt_adm": 12,
+"tesouro": 58000
+},
+"Aethelgard": {
+"governante": "Rufino, Duque de Aethelgard",
+"rank": "Ducado",
+"governo": "Monarquia Aristocrática Feudal",
+"suserano": "Susserania Áurea",
+"apt_mil": 6,
+"apt_dip": 5,
+"apt_adm": 13,
+"tesouro": 325000
+},
+"Alonia": {
+"governante": "Fergus, Duque de Alonia",
+"rank": "Ducado",
+"governo": "Monarquia Aristocrática Feudal",
+"suserano": "Reino da Escôngria",
+"apt_mil": 10,
+"apt_dip": 9,
+"apt_adm": 6,
+"tesouro": 100000
+},
+"Androvora": {
+"governante": "Branko, Duque de Androvora",
+"rank": "Ducado",
+"governo": "Monarquia Aristocrática Feudal",
+"suserano": "Ikara",
+"apt_mil": 8,
+"apt_dip": 11,
+"apt_adm": 8,
+"tesouro": 30000
+},
+"Araclata": {
+"governante": "Vsevolod, Duque de Araclata",
+"rank": "Ducado",
+"governo": "Monarquia Aristocrática Feudal",
+"suserano": "Reino de Avchar",
+"apt_mil": 8,
+"apt_dip": 10,
+"apt_adm": 5,
+"tesouro": 50000
+},
+"Asa": {
+"governante": "Demétrio, Duque de Asa",
+"rank": "Ducado",
+"governo": "Monarquia Aristocrática Feudal",
+"suserano": "Império de Calagion",
+"apt_mil": 6,
+"apt_dip": 5,
+"apt_adm": 11,
+"tesouro": 25000
+},
+"Asclava": {
+"governante": "Vsevolod, Duque de Asclava",
+"rank": "Ducado",
+"governo": "Monarquia Aristocrática Feudal",
+"suserano": "Reino de Avchar",
+"apt_mil": 7,
+"apt_dip": 9,
+"apt_adm": 12,
+"tesouro": 12000
+},
+"Beltendig": {
+"governante": "Ragna, Duquesa de Beltendig",
+"rank": "Ducado",
+"governo": "Monarquia Aristocrática Feudal",
+"suserano": "Império de Nordmark",
+"apt_mil": 11,
+"apt_dip": 5,
+"apt_adm": 5,
+"tesouro": 10000
+},
+"Brahon": {
+"governante": "Calisto, Duque de Brahon",
+"rank": "Ducado",
+"governo": "Monarquia Aristocrática Feudal",
+"suserano": "Império de Calagion",
+"apt_mil": 7,
+"apt_dip": 7,
+"apt_adm": 8,
+"tesouro": 200000
+},
+"Brey": {
+"governante": "Helena, Duquesa de Brey",
+"rank": "Ducado",
+"governo": "Monarquia Aristocrática Feudal",
+"suserano": "Império de Calagion",
+"apt_mil": 9,
+"apt_dip": 6,
+"apt_adm": 6,
+"tesouro": 75000
+},
+"Bruma": {
+"governante": "Rufino, Duque de Bruma",
+"rank": "Ducado",
+"governo": "Monarquia Aristocrática Feudal",
+"suserano": "Susserania Áurea",
+"apt_mil": 4,
+"apt_dip": 7,
+"apt_adm": 13,
+"tesouro": 150000
+},
+"Caria": {
+"governante": "Leôncio, Duque de Caria",
+"rank": "Ducado",
+"governo": "Monarquia Aristocrática Feudal",
+"suserano": "Liga Isaurina",
+"apt_mil": 9,
+"apt_dip": 6,
+"apt_adm": 8,
+"tesouro": 12000
+},
+"Cinorheim": {
+"governante": "Irmgard, Duquesa de Cinorheim",
+"rank": "Ducado",
+"governo": "Monarquia Aristocrática Feudal",
+"suserano": "Zweiburg",
+"apt_mil": 8,
+"apt_dip": 12,
+"apt_adm": 6,
+"tesouro": 25000
+},
+"Cuman": {
+"governante": "Boris, Duque de Cuman",
+"rank": "Ducado",
+"governo": "Monarquia Aristocrática Feudal",
+"suserano": "Reino de Avchar",
+"apt_mil": 10,
+"apt_dip": 7,
+"apt_adm": 7,
+"tesouro": 25000
+},
+"Dario'sh": {
+"governante": "Farhad, Duque de Dario'sh",
+"rank": "Ducado",
+"governo": "Monarquia Aristocrática Feudal",
+"suserano": "Aru-Shamkhar",
+"apt_mil": 9,
+"apt_dip": 8,
+"apt_adm": 9,
+"tesouro": 51000
+},
+"Depany": {
+"governante": "Irene, Duquesa de Depany",
+"rank": "Ducado",
+"governo": "Monarquia Aristocrática Feudal",
+"suserano": "Império de Calagion",
+"apt_mil": 10,
+"apt_dip": 8,
+"apt_adm": 9,
+"tesouro": 100000
+},
+"Drakeux": {
+"governante": "Wendel, Duque de Drakeux",
+"rank": "Ducado",
+"governo": "Monarquia Aristocrática Feudal",
+"suserano": "Império do Sol Negro",
+"apt_mil": 4,
+"apt_dip": 11,
+"apt_adm": 9,
+"tesouro": 75000
+},
+"Egalion": {
+"governante": "Nicéforo, Duque de Egalion",
+"rank": "Ducado",
+"governo": "Monarquia Aristocrática Feudal",
+"suserano": "Império de Calagion",
+"apt_mil": 10,
+"apt_dip": 8,
+"apt_adm": 8,
+"tesouro": 150000
+},
+"Flora Estival": {
+"governante": "Rufino, Duque de Flora Estival",
+"rank": "Ducado",
+"governo": "Monarquia Aristocrática Feudal",
+"suserano": "Susserania Áurea",
+"apt_mil": 10,
+"apt_dip": 8,
+"apt_adm": 8,
+"tesouro": 475000
+},
+"Gremamn": {
+"governante": "Fergus, Duque de Gremamn",
+"rank": "Ducado",
+"governo": "Monarquia Aristocrática Feudal",
+"suserano": "Reino da Escôngria",
+"apt_mil": 7,
+"apt_dip": 12,
+"apt_adm": 7,
+"tesouro": 139000
+},
+"Hansig": {
+"governante": "Calisto, Duque de Hansig",
+"rank": "Ducado",
+"governo": "Monarquia Aristocrática Feudal",
+"suserano": "Império de Calagion",
+"apt_mil": 5,
+"apt_dip": 8,
+"apt_adm": 8,
+"tesouro": 50000
+},
+"Kiril": {
+"governante": "Olga, Duquesa de Davets",
+"rank": "Ducado",
+"governo": "Monarquia Aristocrática Feudal",
+"suserano": "Reino de Avchar",
+"apt_mil": 7,
+"apt_dip": 6,
+"apt_adm": 6,
+"tesouro": 75000
+},
+"Kunoin": {
+"governante": "Basílio, Duque de Kunoin",
+"rank": "Ducado",
+"governo": "Monarquia Aristocrática Feudal",
+"suserano": "Império de Calagion",
+"apt_mil": 11,
+"apt_dip": 7,
+"apt_adm": 6,
+"tesouro": 25000
+},
+"Lumenstresse": {
+"governante": "Ortwin, Duque de Lumenstresse",
+"rank": "Ducado",
+"governo": "Monarquia Aristocrática Feudal",
+"suserano": "Zweiburg",
+"apt_mil": 10,
+"apt_dip": 7,
+"apt_adm": 8,
+"tesouro": 38000
+},
+"Luzen": {
+"governante": "Brunhilde, Duquesa de Luzen",
+"rank": "Ducado",
+"governo": "Monarquia Aristocrática Feudal",
+"suserano": "Império do Sol Negro",
+"apt_mil": 7,
+"apt_dip": 7,
+"apt_adm": 6,
+"tesouro": 50000
+},
+"M'Rasgria": {
+"governante": "Vojin, Duque de M'Rasgria",
+"rank": "Ducado",
+"governo": "Monarquia Aristocrática Feudal",
+"suserano": "Ikara",
+"apt_mil": 6,
+"apt_dip": 8,
+"apt_adm": 10,
+"tesouro": 80000
+},
+"Magribar": {
+"governante": "Rufino, Duque de Magribar",
+"rank": "Ducado",
+"governo": "Monarquia Aristocrática Feudal",
+"suserano": "Susserania Áurea",
+"apt_mil": 4,
+"apt_dip": 13,
+"apt_adm": 6,
+"tesouro": 200000
+},
+"Mamn": {
+"governante": "Cormac, Duque de Mamn",
+"rank": "Ducado",
+"governo": "Monarquia Aristocrática Feudal",
+"suserano": "Reino da Escôngria",
+"apt_mil": 5,
+"apt_dip": 9,
+"apt_adm": 11,
+"tesouro": 75000
+},
+"Margra": {
+"governante": "Lothar, Duque de Margra",
+"rank": "Ducado",
+"governo": "Monarquia Aristocrática Feudal",
+"suserano": "Império do Sol Negro",
+"apt_mil": 7,
+"apt_dip": 6,
+"apt_adm": 6,
+"tesouro": 75000
+},
+"Moryazid": {
+"governante": "Astrid, Duquesa de Moryazid",
+"rank": "Ducado",
+"governo": "Monarquia Aristocrática Feudal",
+"suserano": "Império de Nordmark",
+"apt_mil": 11,
+"apt_dip": 6,
+"apt_adm": 8,
+"tesouro": 25000
+},
+"Nimey": {
+"governante": "Leôncio, Duque de Nimey",
+"rank": "Ducado",
+"governo": "Monarquia Aristocrática Feudal",
+"suserano": "Império de Calagion",
+"apt_mil": 6,
+"apt_dip": 8,
+"apt_adm": 9,
+"tesouro": 25000
+},
+"Noi Tiras": {
+"governante": "Stanko, Duque de Noi Tiras",
+"rank": "Ducado",
+"governo": "Monarquia Aristocrática Feudal",
+"suserano": "Ikara",
+"apt_mil": 12,
+"apt_dip": 9,
+"apt_adm": 4,
+"tesouro": 20000
+},
+"Nrrohtlich": {
+"governante": "Adalberto, Duque de Nrrohtlich",
+"rank": "Ducado",
+"governo": "Monarquia Aristocrática Feudal",
+"suserano": "Império do Sol Negro",
+"apt_mil": 5,
+"apt_dip": 5,
+"apt_adm": 13,
+"tesouro": 100000
+},
+"Orbis": {
+"governante": "Ana, Duquesa de Orbis",
+"rank": "Ducado",
+"governo": "Monarquia Aristocrática Feudal",
+"suserano": "Império de Calagion",
+"apt_mil": 4,
+"apt_dip": 5,
+"apt_adm": 12,
+"tesouro": 150000
+},
+"Orsondig": {
+"governante": "Leif, Duque de Orsondig",
+"rank": "Ducado",
+"governo": "Monarquia Aristocrática Feudal",
+"suserano": "Império de Nordmark",
+"apt_mil": 12,
+"apt_dip": 5,
+"apt_adm": 7,
+"tesouro": 15000
+},
+"Palevo": {
+"governante": "Helena, Duquesa de Palevo",
+"rank": "Ducado",
+"governo": "Monarquia Aristocrática Feudal",
+"suserano": "Império de Calagion",
+"apt_mil": 5,
+"apt_dip": 8,
+"apt_adm": 7,
+"tesouro": 100000
+},
+"Pappenheim": {
+"governante": "Lothar, Duque de Pappenheim",
+"rank": "Ducado",
+"governo": "Monarquia Aristocrática Feudal",
+"suserano": "Império do Sol Negro",
+"apt_mil": 7,
+"apt_dip": 8,
+"apt_adm": 6,
+"tesouro": 75000
+},
+"Picolomini": {
+"governante": "Ermengarde, Duquesa de Picolomini",
+"rank": "Ducado",
+"governo": "Monarquia Aristocrática Feudal",
+"suserano": "Reino de Asgarin",
+"apt_mil": 8,
+"apt_dip": 5,
+"apt_adm": 8,
+"tesouro": 75000
+},
+"Qanal": {
+"governante": "Atossa, Duquesa de Qanal",
+"rank": "Ducado",
+"governo": "Monarquia Aristocrática Feudal",
+"suserano": "Aru-Shamkhar",
+"apt_mil": 4,
+"apt_dip": 12,
+"apt_adm": 5,
+"tesouro": 75000
+},
+"Rodvoreig": {
+"governante": "Gunnar, Duque de Rodvoreig",
+"rank": "Ducado",
+"governo": "Monarquia Aristocrática Feudal",
+"suserano": "Império de Nordmark",
+"apt_mil": 7,
+"apt_dip": 9,
+"apt_adm": 11,
+"tesouro": 38000
+},
+"Selengafa": {
+"governante": "Eirik, Duque de Selengáfa",
+"rank": "Ducado",
+"governo": "Monarquia Aristocrática Feudal",
+"suserano": "Império de Nordmark",
+"apt_mil": 6,
+"apt_dip": 9,
+"apt_adm": 8,
+"tesouro": 25000
+},
+"Solon": {
+"governante": "Nicéforo, Duque de Solon",
+"rank": "Ducado",
+"governo": "Monarquia Aristocrática Feudal",
+"suserano": "Reino de Avchar",
+"apt_mil": 7,
+"apt_dip": 6,
+"apt_adm": 12,
+"tesouro": 30000
+},
+"Strodvar": {
+"governante": "Ragna, Duquesa de Strodvar",
+"rank": "Ducado",
+"governo": "Monarquia Aristocrática Feudal",
+"suserano": "Império de Nordmark",
+"apt_mil": 13,
+"apt_dip": 5,
+"apt_adm": 4,
+"tesouro": 12000
+},
+"Sulanopla": {
+"governante": "Atossa, Duquesa de Sulanopla",
+"rank": "Ducado",
+"governo": "Monarquia Aristocrática Feudal",
+"suserano": "Aru-Shamkhar",
+"apt_mil": 4,
+"apt_dip": 11,
+"apt_adm": 7,
+"tesouro": 74000
+},
+"Taus": {
+"governante": "Olga, Duquesa de Davov",
+"rank": "Ducado",
+"governo": "Monarquia Aristocrática Feudal",
+"suserano": "Reino de Avchar",
+"apt_mil": 8,
+"apt_dip": 10,
+"apt_adm": 9,
+"tesouro": 12000
+},
+"Tir": {
+"governante": "Shirin, Duquesa de Tir",
+"rank": "Ducado",
+"governo": "Monarquia Aristocrática Feudal",
+"suserano": "Aru-Shamkhar",
+"apt_mil": 6,
+"apt_dip": 7,
+"apt_adm": 6,
+"tesouro": 62000
+},
+"Tiras Kiaron": {
+"governante": "Jelena, Duquesa de Tiras Kiaron",
+"rank": "Ducado",
+"governo": "Monarquia Aristocrática Feudal",
+"suserano": "Ikara",
+"apt_mil": 7,
+"apt_dip": 10,
+"apt_adm": 7,
+"tesouro": 25000
+},
+"Transkiara": {
+"governante": "Bogdan, Duque de Transkiara",
+"rank": "Ducado",
+"governo": "Monarquia Aristocrática Feudal",
+"suserano": "Ikara",
+"apt_mil": 8,
+"apt_dip": 7,
+"apt_adm": 13,
+"tesouro": 112000
+},
+"Trizunir": {
+"governante": "Bogdan, Duque de Trizunir",
+"rank": "Ducado",
+"governo": "Monarquia Aristocrática Feudal",
+"suserano": "Ikara",
+"apt_mil": 6,
+"apt_dip": 6,
+"apt_adm": 8,
+"tesouro": 50000
+},
+"Turenne": {
+"governante": "Raoul, Duque de Turenne",
+"rank": "Ducado",
+"governo": "Monarquia Aristocrática Feudal",
+"suserano": "Reino de Asgarin",
+"apt_mil": 8,
+"apt_dip": 10,
+"apt_adm": 7,
+"tesouro": 60000
+},
+"Turingen": {
+"governante": "Lothar, Duque de Turingen",
+"rank": "Ducado",
+"governo": "Monarquia Aristocrática Feudal",
+"suserano": "Império do Sol Negro",
+"apt_mil": 7,
+"apt_dip": 9,
+"apt_adm": 6,
+"tesouro": 30000
+},
+"Undejaren": {
+"governante": "Bjorn, Duque de Undejaren",
+"rank": "Ducado",
+"governo": "Monarquia Aristocrática Feudal",
+"suserano": "Império de Nordmark",
+"apt_mil": 12,
+"apt_dip": 6,
+"apt_adm": 5,
+"tesouro": 25000
+},
+"Valady": {
+"governante": "Irene, Duquesa de Valady",
+"rank": "Ducado",
+"governo": "Monarquia Aristocrática Feudal",
+"suserano": "Império de Calagion",
+"apt_mil": 4,
+"apt_dip": 6,
+"apt_adm": 9,
+"tesouro": 10000
+},
+"Vales de Orizon": {
+"governante": "Prisca, Duquesa de Vales de Orizon",
+"rank": "Ducado",
+"governo": "Monarquia Aristocrática Feudal",
+"suserano": "Susserania Áurea",
+"apt_mil": 7,
+"apt_dip": 9,
+"apt_adm": 8,
+"tesouro": 301000
+},
+"Varnóvia": {
+"governante": "Otávia, Duquesa de Varnóvia",
+"rank": "Ducado",
+"governo": "Monarquia Aristocrática Feudal",
+"suserano": "Susserania Áurea",
+"apt_mil": 6,
+"apt_dip": 7,
+"apt_adm": 6,
+"tesouro": 450000
+},
+"Verídia": {
+"governante": "Domício, Duque de Verídia",
+"rank": "Ducado",
+"governo": "Monarquia Aristocrática Feudal",
+"suserano": "Susserania Áurea",
+"apt_mil": 6,
+"apt_dip": 8,
+"apt_adm": 8,
+"tesouro": 325000
+},
+"Volkvorgadia": {
+"governante": "Marcelo, Duque de Volkvorgadia",
+"rank": "Ducado",
+"governo": "Monarquia Aristocrática Feudal",
+"suserano": "Susserania Áurea",
+"apt_mil": 11,
+"apt_dip": 6,
+"apt_adm": 5,
+"tesouro": 500000
+},
+"Wevenghooven": {
+"governante": "Brunhilde, Duquesa de Wevenghooven",
+"rank": "Ducado",
+"governo": "Monarquia Aristocrática Feudal",
+"suserano": "Império do Sol Negro",
+"apt_mil": 10,
+"apt_dip": 6,
+"apt_adm": 7,
+"tesouro": 62000
+}
+}
