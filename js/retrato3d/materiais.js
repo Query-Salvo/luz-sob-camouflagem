@@ -56,13 +56,13 @@ void main(){
  vec2 pe=vec2(ax-.5,b.y-7.27);float ra=length(pe),an=atan(pe.y,pe.x);alt-=rg*smoothstep(.02,.07,ra)*smoothstep(.26,.1,ra)*smoothstep(1.3,.7,abs(an))*pow(.5+.5*cos(an*11.+nz),4.)*.3;
  vec2 bo=vec2(ax-.32,b.y-7.06);alt-=rg*smoothstep(.22,.1,abs(bo.x))*(lin(b.y,7.09-.35*(.1-bo.x*bo.x*2.),.02)+.7*lin(b.y,7.03-.35*(.1-bo.x*bo.x*2.),.02))*.2*step(1.1,b.z);
  alt-=rg*smoothstep(6.15,5.95,b.y)*smoothstep(5.2,5.5,b.y)*pow(.5+.5*sin(b.y*34.+nz*4.),5.)*.28;
- float poro=rd(b*46.)*.6+rd(b*88.)*.4;alt+=(poro-.5)*(gente?.055:.05)*(1.-la);c*=.95+.10*fb(b*6.)+.05*(poro-.5);
+ float poro=rd(b*46.)*.6+rd(b*88.)*.4;alt+=(poro-.5)*(gente?.022:.05)*(1.-la);c*=.96+.08*fb(b*6.)+.02*(poro-.5);
  float spec=1.,rug=.5;
  // lábios, faces, ponta do nariz e orelhas mais vermelhos
  if(gente){c=mix(c,uPele*vec3(.80,.40,.36)*(uPar.x>.5?vec3(1.02,.82,.8):vec3(1)),la*(.30+.36*uPar.x));alt-=la*pow(.5+.5*sin(b.x*95.+sin(b.y*40.)),2.)*.05;
   float man=.6+.8*fb(b*5.+3.);float rub=(smoothstep(.36,.04,length(vec3(ax-.44,(b.y-6.96)*1.2,(b.z-1.25)*.8)))*.62+smoothstep(.17,.02,length(vec3(ax,b.y-6.95,b.z-1.66)))*.7+or*.6+smoothstep(.2,.05,length(vec2(ax,b.y-6.33)))*step(1.2,b.z)*.22)*man;c*=mix(vec3(1),vec3(1.07,.76,.68),min(1.,rub)*uPar.w);
   // a testa puxa para o amarelo, a pálpebra para o vinho, a olheira para o roxo
-  c*=mix(vec3(1),vec3(1.03,1.0,.88),smoothstep(7.5,7.8,b.y)*(1.-co)*.7);vec2 oc=vec2(ax-.31,b.y-7.28);float pal=smoothstep(.27,.12,length(oc*vec2(.85,1.15)))*step(1.15,b.z);c*=mix(vec3(1),vec3(.92,.82,.78),pal*.5*uPar.w);float olh=smoothstep(.15,.03,length((oc-vec2(-.02,-.17))*vec2(.65,1.3)));c*=mix(vec3(1),vec3(.80,.72,.77),olh*(.35+.45*rg));
+  c*=mix(vec3(1),vec3(1.03,1.0,.88),smoothstep(7.5,7.8,b.y)*(1.-co)*.7);vec2 oc=vec2(ax-.31,b.y-7.28);float pal=smoothstep(.27,.12,length(oc*vec2(.85,1.15)))*step(1.15,b.z);c*=mix(vec3(1),vec3(.92,.82,.78),pal*.5*uPar.w);float olh=smoothstep(.15,.03,length((oc-vec2(-.02,-.17))*vec2(.65,1.3)));c*=mix(vec3(1),vec3(.87,.81,.84),olh*(.25+.35*rg));
   // a sobrancelha tem um fundo de pelo curto, sem borda
   float st=(ax-uSob[0].x)/(uSob[0].y-uSob[0].x),su=clamp(st,0.,1.),sy=uSob[0].z+uSob[0].w*sin(3.14159*min(1.,su*.82))-uSob[1].x*su*su*su,sg=uSob[1].y*(.72+.28*smoothstep(0.,.25,su))*(1.-.78*smoothstep(.45,1.,su));float sob=smoothstep(1.35,.2,abs(b.y-sy)/sg)*smoothstep(-.12,.2,st)*smoothstep(1.02,.6,st)*step(1.,b.z);c=mix(c,mix(uPele*.5,uSobC,.65),sob*uSob[1].z);c*=mix(vec3(1),vec3(.93,.95,1.03),smoothstep(.2,.8,ba)*(1.-uPar.x)*.8);rug=mix(.52,.42,smoothstep(.35,.1,ax)*step(6.8,b.y));rug=mix(rug,.40,la);}
  // raiz dos cabelos e barba por fazer
@@ -85,14 +85,15 @@ void main(){
  if((uMarca&256)!=0){float m=smoothstep(.05,.25,b.x+.5*fb(b*4.)-.12)*smoothstep(6.1,6.4,b.y)*smoothstep(7.9,7.4,b.y);alt+=m*(fb(b*11.)-.4)*1.1;c=mix(c,uPele*mix(vec3(1.05,.55,.48),vec3(.7,.33,.3),fb(b*7.)*1.6),m*.8);rug=mix(rug,.32,m);}
  if((uMarca&512)!=0){float m=smoothstep(.026,.018,length(vec2(b.x-.33,b.y-6.79)))*step(.8,b.z);alt+=m*.2;c=mix(c,vec3(.04,.02,.015),m*.9);}
  // sombra de contato entre o globo e a pálpebra
- for(int i=0;i<2;i++){float d=length(vP-uOl[i].xyz)/uOl[i].w;c*=mix(vec3(.60,.45,.41),vec3(1),smoothstep(1.0,1.16,d));}
+ for(int i=0;i<2;i++){float d=length(vP-uOl[i].xyz)/uOl[i].w;c*=mix(vec3(.70,.56,.52),vec3(1),smoothstep(1.0,1.16,d));}
  vec3 nb=relevo(vP,n,alt,.030*(1.+rg*.6));
  float nl=dot(nb,uL),s=sombra(uSL,uLM,vP,n,.012),s2=sombraLarga(uSL,uLM,vP,n,.04,.006);
  vec3 w=vec3(.115,.07,.055),dif=clamp((vec3(nl)+w)/(1.+w),0.,1.)*vec3(mix(s,s2,.62),mix(s,s2,.50),mix(s,s2,.46));
  float nd=dot(normalize(mix(nb,n,.3)),uD),sd=sombra(uSD,uDM,vP,n,.03);vec3 am=uDc*clamp((vec3(nd)+w*.6)/(1.+w*.6),0.,1.)*sd;
  vec3 r=c*(uLc*dif+am);
  float nv=max(dot(nb,v),0.),F=fres(nv,.035),sp=brilho(nb,v,uL,rug)*.75+brilho(nb,v,uL,rug*.55)*.18;
- r+=uLc*sp*s*.085*spec*uPar.z;r+=uDc*brilho(nb,v,uD,rug)*sd*.05*spec;r+=ceu(reflect(-v,nb))*F*.10*spec;
+ r+=uLc*sp*s*.055*spec*uPar.z;r+=uDc*brilho(nb,v,uD,rug)*sd*.035*spec;r+=ceu(reflect(-v,nb))*F*.06*spec;
+ if(gente){float tm=smoothstep(-.15,.2,nl)*smoothstep(.55,.15,nl);r+=c*uLc*tm*vec3(.10,.035,.02)*(.6+.4*s);}
  o=vec4(r,1);}`;
 
 const FS_OLHO = COMUM + `
@@ -100,7 +101,7 @@ in vec3 vP,vN,vB,vQ;in vec2 vUV;in vec4 vM;in float vM2;out vec4 o;
 uniform vec4 uOl[2],uOlN[2];uniform vec2 uPalp[2];uniform vec3 uIris[2];uniform vec3 uMira;uniform vec4 uTipo;
 // uTipo: pupila (0 redonda, 1 fenda, 2 deitada), tamanho da íris, cor do branco, olho cego (1 = esquerdo)
 void main(){int k=vM.x>.5?1:0;vec3 n=normalize(vP-uOl[k].xyz),v=normalize(uOlho-vP),f=normalize(uMira-uOl[k].xyz),r=normalize(cross(vec3(0,1,0),f)),u=cross(f,r);
- vec3 q=vec3(dot(n,r),dot(n,u),dot(n,f));float d=length(q.xy),ir=uTipo.y,x=q.z<0.?9.:d/ir,a=atan(q.y,q.x);vec3 I=uIris[k];I=mix(I,vec3(dot(I,vec3(.3,.55,.15))),.30)*.82;vec3 nq=(vQ-uOlN[k].xyz)/uOlN[k].w;float px2=nq.x*nq.x,hi=uPalp[k].y-.30*px2,lo=uPalp[k].x+.22*px2;
+ vec3 q=vec3(dot(n,r),dot(n,u),dot(n,f));float d=length(q.xy),ir=uTipo.y,x=q.z<0.?9.:d/ir,a=atan(q.y,q.x);vec3 I=uIris[k];I=mix(I,vec3(dot(I,vec3(.3,.55,.15))),.12)*.95;vec3 nq=(vQ-uOlN[k].xyz)/uOlN[k].w;float px2=nq.x*nq.x,hi=uPalp[k].y-.30*px2,lo=uPalp[k].x+.22*px2;
  vec3 bra=mix(vec3(.50,.44,.385),I*.8,uTipo.z);bra=mix(bra,vec3(.50,.16,.11),smoothstep(.35,1.,abs(q.x))*.45*(1.-uTipo.z));float ve=smoothstep(.56,.6,fb(vec3(q.xy*14.,d*5.)));bra=mix(bra,vec3(.5,.1,.07),ve*.18*smoothstep(ir,.9,d)*(1.-uTipo.z));
  float fi=rd(vec3(cos(a)*7.,sin(a)*7.,d*4.))*.6+rd(vec3(cos(a)*17.,sin(a)*17.,d*7.))*.4;vec3 iri=I*(.35+1.25*fi);iri=mix(iri,I*vec3(1.5,1.2,.75),smoothstep(.62,.36,x)*.55);iri*=1.-.86*smoothstep(.70,.98,x);iri*=.7+.5*smoothstep(.35,-.5,q.y/ir);
  float pu=uTipo.x<.5?x:uTipo.x<1.5?length(q.xy*vec2(4.2,.95))/ir:length(q.xy*vec2(.9,3.2))/ir;iri*=smoothstep(.34,.41,pu);
@@ -110,7 +111,7 @@ void main(){int k=vM.x>.5?1:0;vec3 n=normalize(vP-uOl[k].xyz),v=normalize(uOlho-
  float ab=mix(.20,1.,smoothstep(hi+.02,hi-.30,nq.y))*mix(.55,1.,smoothstep(lo-.02,lo+.10,nq.y))*mix(.5,1.,smoothstep(.80,.50,abs(nq.x)));
  vec3 N=x<1.?ni:n;vec3 L=c*ab*(uLc*(max(dot(N,uL),0.)*.8+.12)*s+uDc*(max(dot(N,uD),0.)*.8+.15)*sd);
  vec3 nc=normalize(n+f*.35*smoothstep(1.15,.6,x));L+=uLc*min(brilho(nc,v,uL,.13)*s,14.)*.04*ab;L+=ceu(reflect(-v,nc))*(.028+.22*pow(1.-max(dot(nc,v),0.),4.))*ab;
- vec3 hj=normalize(v+normalize(vec3(-.55,.62,.56)));L+=vec3(1.,.93,.78)*smoothstep(.988,.9955,dot(nc,hj))*.8*smoothstep(1.3,1.,x);float lag=smoothstep(.05,.0,abs(nq.y-lo-.045))*smoothstep(.75,.4,abs(nq.x));L+=uLc*lag*.055*s+uDc*lag*.05*sd;
+ vec3 hj=normalize(v+normalize(vec3(-.55,.62,.56)));L+=vec3(1.,.95,.84)*smoothstep(.984,.994,dot(nc,hj))*1.25*smoothstep(1.3,1.,x);float lag=smoothstep(.05,.0,abs(nq.y-lo-.045))*smoothstep(.75,.4,abs(nq.x));L+=uLc*lag*.055*s+uDc*lag*.05*sd;
  o=vec4(L,1);}`;
 
 const FS_CILIO = COMUM + `in vec3 vP,vN,vB,vQ;in vec2 vUV;in vec4 vM;in float vM2;out vec4 o;uniform sampler2D uTa;uniform vec3 uCab;uniform vec4 uOlN[2];uniform float uFem;void main(){int k=vQ.x>0.?0:1;float alt=(vQ.y-uOlN[k].y)/uOlN[k].w;if(alt<.06)discard;float a=texture(uTa,vec2(vUV.x,1.-vUV.y)).a;if(a<mix(.62,.40,uFem))discard;o=vec4(uCab*.10+.003,1);}`;
@@ -195,5 +196,5 @@ float ced(vec2 p){float s=0.,w=0.;vec2 a=p,b=p;for(int i=0;i<9;i++){float k=1.-f
 void main(){vec4 A0=texture(A,u);vec3 c=A0.rgb;float h=ced(u),hx=ced(u+vec2(px.x,0)),hy=ced(u+vec2(0,px.y));vec2 dc=(u-q2.xy)/q2.zw;float f=smoothstep(.6,1.3,length(dc)),am=mix(q.x,q.y,f);vec2 g=vec2(hx-h,hy-h);float l=dot(c,vec3(.3,.55,.15));
  c*=1.+(g.x*-1.6+g.y*1.6)*am*(1.-.4*l);c+=(h-.5)*am*.16*(.25+l);vec2 T=u/px/q.w;float tr=sin(T.x*2.1)*.5+sin(T.y*2.1)*.5;c*=1.+tr*.018*q.z;
  float bo=0.;for(int i=0;i<8;i++){float an=float(i)*.7854;bo+=texture(A,u+px*q.w*2.2*vec2(cos(an),sin(an))).a;}bo/=8.;float ct=smoothstep(.12,.5,bo)*smoothstep(.95,.5,bo);c*=1.-.42*ct*(.6+.8*h);
- vec3 v=(texture(A,u+px*vec2(1.2,0)).rgb+texture(A,u-px*vec2(1.2,0)).rgb+texture(A,u+px*vec2(0,1.2)).rgb+texture(A,u-px*vec2(0,1.2)).rgb)*.25;c+=(texture(A,u).rgb-v)*.35;
+ vec3 v=(texture(A,u+px*vec2(1.2,0)).rgb+texture(A,u-px*vec2(1.2,0)).rgb+texture(A,u+px*vec2(0,1.2)).rgb+texture(A,u-px*vec2(0,1.2)).rgb)*.25;c+=(texture(A,u).rgb-v)*mix(.14,.35,f);
  o=vec4(clamp(c,0.,1.),1);}`;

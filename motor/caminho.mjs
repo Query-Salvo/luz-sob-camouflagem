@@ -13,3 +13,12 @@ export function caminho(base, de, para) {
   }
   return null;
 }
+// Quantos turnos uma marcha leva, com as mesmas regras da fase de movimento (sempre anda pelo menos uma província)
+export function turnosDaRota(base, de, rota, pontos) {
+  let t = 0, i = 0, aqui = de;
+  while (i < rota.length) {
+    t++; let p = pontos, n = 0;
+    while (i < rota.length) { const c = custoEntrar(base, rota[i], base.viz[aqui].find(v => v[0] === rota[i])[1]); if (c > p && n) break; p -= c; aqui = rota[i++]; n++; if (p <= 0) break; }
+  }
+  return t;
+}

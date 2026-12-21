@@ -14,7 +14,7 @@ void main(){ vec2 g = vec2(gl_VertexID%33, gl_VertexID/33), m = (aTile+g)*uPasso
 const FRAG = `#version 300 es
 precision highp float; precision highp int; precision highp usampler2D; precision highp sampler2D; ${CAM}${LUZ}
 in vec3 vM; out vec4 saida;
-uniform usampler2D uIds; uniform sampler2D uDist, uCosta, uRio, uFluxo, uRelevo, uPaleta, uDono, uBrilho, uRuido, uDet;
+uniform usampler2D uIds; uniform sampler2D uDist, uCosta, uRio, uFluxo, uRelevo, uPaleta, uDono, uBrilho, uGrupo, uRuido, uDet;
 uniform float uTempo, uMistura, uNuvens, uFronteira; uniform int uSel, uFoco; uniform ivec4 uClasse; // mar, lago, rio, ermo
 vec3 agua; vec4 rel, ter; vec3 det; float luz, t, colado;
 bool molhado(int id){ return id==uClasse.x||id==uClasse.y; }
@@ -70,6 +70,10 @@ void main(){
       float divisa = 1.-smoothstep(.7,1.2,dd-d); if(divisa>0.){ float lf = max(mix(.36,.10,fina),1.1*px); cor = mix(cor, vec3(.07,.035,.035), uFronteira*(1.-smoothstep(lf-px*.5,lf+px*.5,d))*.92*divisa); }
     }
     if(id==uFoco) cor = cor*1.16+.04;
+    // país ou domínio selecionado (1º e 2º clique): clareia por dentro e contorna por fora
+    float gA = texelFetch(uGrupo,ivec2(id,0),0).r, gB = id2>=0 ? texelFetch(uGrupo,ivec2(id2,0),0).r : gA;
+    if(gA<.5 && texelFetch(uGrupo,ivec2(textureSize(uGrupo,0).x-1,0),0).r>.5) cor *= .62;          // o resto do mundo apaga um pouco
+    if(gA>.5){ float pulso=.5+.5*sin(t*2.4); cor = mix(cor*1.10+.04, vec3(1.,.86,.48), .16+.05*pulso); if(gB<.5){ float l3=max(mix(1.1,.22,fina),3.2*px); cor = mix(cor, mix(vec3(1.,.74,.18),vec3(1.,.95,.70),pulso), 1.-smoothstep(l3-px,l3,d)); } }
     if(id==uSel){ float pulso=.5+.5*sin(t*3.2), l2=max(mix(.5,.12,fina),2.2*px); cor = cor*1.07+.03; cor += vec3(.30,.20,.04)*exp(-d/mix(1.6,.5,fina))*.7; cor = mix(cor, mix(vec3(1.,.78,.26),vec3(1.,.95,.72),pulso), 1.-smoothstep(l2-px,l2,d)); }
     // ---- rio por cima, com margem escura e corrente
     if(rio>-2.){
@@ -138,7 +142,7 @@ export async function criarDesenho(tela, info, progresso, jogo, buscar, operario
   const atualiza = (nome, l, a, formato, dados) => { gl.activeTexture(gl.TEXTURE0 + unid[nome]); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, l, a, formato, gl.UNSIGNED_BYTE, dados); };
   const vista = (n, b) => n === 'ids' ? new Uint16Array(b) : new Uint8Array(b);
   for (const n of nomes) { const [uni, interno, formato, tipo, filtro] = CAMADA[n], { l, a } = info.leves[n]; textura(uni, l, a, vista(n, bruto[n]), interno, formato, tipo, filtro); }
-  const pal = new Uint8Array(LP * 8), brilho = new Uint8Array(LP); textura('uPaleta', LP, 2, pal, gl.RGBA8, gl.RGBA, B); textura('uBrilho', LP, 1, brilho, gl.R8, gl.RED, B);
+  const pal = new Uint8Array(LP * 8), brilho = new Uint8Array(LP); textura('uPaleta', LP, 2, pal, gl.RGBA8, gl.RGBA, B); textura('uBrilho', LP, 1, brilho, gl.R8, gl.RED, B); const grupo = new Uint8Array(LP); textura('uGrupo', LP, 1, grupo, gl.R8, gl.RED, B);
   const DL = L, DA = A, dono = new Uint8Array(DL * DA).fill(255); textura('uDono', DL, DA, dono, gl.R8, gl.RED, B, 'l');
   // ruídos de 512 px que se repetem sem emenda: um largo (nuvens, água) e um fino com a inclinação (grão do chão, ondas)
   const R = 512; let sm = 11; const ale = () => (sm = (sm * 16807) % 2147483647) / 2147483647;
@@ -237,6 +241,8 @@ export async function criarDesenho(tela, info, progresso, jogo, buscar, operario
     // Dono de cada província e distância até terra de outro dono; refeito só quando o mapa político muda, e em segundo plano
     fronteiras(donoDe) { const tab = new Int32Array(info.provincias + 8).fill(-1); for (let id = 1; id <= info.provincias; id++) tab[id] = donoDe(id); operario.postMessage({ tipo: 'fronteiras', n: ++pedido, tab, l: DL, a: DA }); return new Promise(r => avisos.push(r)); },
     acender(id, t) { acesos.set(id, t); },
+    // províncias destacadas como um bloco (o país ou o domínio selecionado)
+    destacar(ids = []) { grupo.fill(0); for (const id of ids) grupo[id] = 255; grupo[LP - 1] = ids.length ? 255 : 0; atualiza('uGrupo', LP, 1, gl.RED, grupo); },
     quadro({ t, tempo, sel, foco, nuvens, fronteira, arvores, cidades, estradas, carrocas = [], tropas = [] }) {
       const c = cam3, K = c.k, z = c.zoom; if (!montando && z > .6 && z > zoomInicial * 1.06) this.volumes(); if (!tropa) { cidades = estradas = arvores = false; tropas = carrocas = []; }
       gl.viewport(0, 0, tela.width, tela.height); gl.depthMask(true); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT | gl.STENCIL_BUFFER_BIT);

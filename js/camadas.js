@@ -101,19 +101,26 @@ export function criarCamadas(cima, textos, info, jogo) {
         const perto = z > 3.2, tam = Math.min(1.6, .6 + z * .32); g.globalAlpha = Math.min(1, (z - 1.1) / .8);
         for (const k of caravanas) { k.d = (k.d + k.v * dt) % (2 * k.r.c); const p = posicao(k), [x, y] = jogo.camera.tela(p.x, p.y); if (!dentro(x, y, 25)) continue; if (perto) { carrocas.push(p); continue; } g.fillStyle = '#2b1811'; g.beginPath(); g.arc(x, y, tam + .8, 0, 7); g.fill(); g.fillStyle = '#ffe7a8'; g.beginPath(); g.arc(x, y, tam, 0, 7); g.fill(); } g.globalAlpha = 1;
       }
-      bolsos.length = tropas.length = 0; const vagas = new Map();
+      bolsos.length = tropas.length = 0; const vagas = new Map(), pos = new Map();
       if (ver.exercitos) for (const e of jogo.lista('exercito')) {
         const p = onde(e, t), sel = jogo.exercito === e.id, dono = jogo.T.faccao[e.faccao_id];
         const meu = !dono.npc || e.faccao_id === jogo.eu, R0 = meu ? 8 : 6;
-        if (!jogo.desenho?.volume || z < PERTO) { let [X, Y] = jogo.camera.tela(...p); const juntos = vagas.get(e.provincia_id) ?? 0; if (!marchas.has(e.id)) { vagas.set(e.provincia_id, juntos + 1); X += juntos * (R0 * 2 + 3); } if (dentro(X, Y, 10)) { marcador(X, Y, sel ? '#ffd45e' : dono.cor, R0); if (sel || meu && z > 1.2 && !juntos) placaEfetivo(X, Y + R0 + 4, e, sel); const b = { id: e.id, x: X, y: Y, l: R0 + 3, a: R0 + 3, b: meu ? 2 : -10 }; if (meu) bolsos.push(b); else bolsos.unshift(b); } continue; }
+        if (!jogo.desenho?.volume || z < PERTO) { let [X, Y] = jogo.camera.tela(...p); const juntos = vagas.get(e.provincia_id) ?? 0; if (!marchas.has(e.id)) { vagas.set(e.provincia_id, juntos + 1); X += juntos * (R0 * 2 + 3); } pos.set(e.id, p); if (dentro(X, Y, 10)) { marcador(X, Y, sel ? '#ffd45e' : dono.cor, R0); if (sel || meu && z > 1.2 && !juntos) placaEfetivo(X, Y + R0 + 4, e, sel); const b = { id: e.id, x: X, y: Y, l: R0 + 3, a: R0 + 3, b: meu ? 2 : -10 }; if (meu) bolsos.push(b); else bolsos.unshift(b); } continue; }
         const modelo = modeloDe(e), esc = tamanho(ver.grupo, z, modelo), { figuras, raio } = figurasDe(modelo, ver.grupo, e.efetivo, z < LONGE), R = raio * esc, m = marchas.get(e.id); let [x, y] = p;
         const va = (k) => dt ? Math.min(1, dt * k) : 1; const cid = aparece(jogo.T.cidade[e.provincia_id]), d = desvio.get(e.id) ?? [cid ? .8 : 0, cid ? 0 : 1]; d[0] += ((!m && cid ? .8 : 0) - d[0]) * va(4); d[1] += ((!m && !cid ? 1 : 0) - d[1]) * va(4); desvio.set(e.id, d); x += R * d[0]; if (cid && !m) { const x2 = 2 * info.sitios[e.provincia_id - 1][0] - x; if (!emTerra(x, y) && emTerra(x2, y)) x = x2; } if (z > 2.6) y += (R + 12 / z) * d[1];                                  // ao lado da cidade ou abaixo do nome da província
         if (!m) { const x0 = x, y0 = y, bate = () => tropas.some(b => Math.hypot(b.x - x, b.y - y) < (b.raio * b.esc + R) * .8); for (let i = 1; i < 13 && (bate() || !emTerra(x, y) && emTerra(...p)); i++) { const q = i * 2.4, w = R * .55 * Math.sqrt(i); x = x0 + Math.cos(q) * w; y = y0 + Math.sin(q) * w; } if (!emTerra(x, y) && emTerra(...p)) [x, y] = p; }          // procura em volta um lugar livre, e nunca empurra a tropa para o mar
         let quer = 1.05, ang = rumo.get(e.id) ?? quer; if (m) { const i = Math.max(0, Math.min(m.p.length - 2, Math.floor((t - m.t) / m.passo))), A = lugar(m.p[i]), B = lugar(m.p[i + 1]); quer = Math.atan2(B[1] - A[1], B[0] - A[0]); } const gira = Math.atan2(Math.sin(quer - ang), Math.cos(quer - ang)); ang += gira * va(7); rumo.set(e.id, ang);
         const [X, Y] = jogo.camera.tela(x, y), [, Yb] = jogo.camera.tela(x, y + R, jogo.camera.altura(x, y)); if (!dentro(X, Y, 60 + R * z)) continue;
-        tropas.push({ modelo, figuras, raio, x, y, ang, esc, anda: m ? 1 : 0, cor: corNum(jogo.T.faccao[e.faccao_id].cor), semente: e.id, sel, grupo: ver.grupo });
+        pos.set(e.id, [x, y]); tropas.push({ modelo, figuras, raio, x, y, ang, esc, anda: m ? 1 : 0, cor: corNum(jogo.T.faccao[e.faccao_id].cor), semente: e.id, sel, grupo: ver.grupo });
         const rota = JSON.parse(e.rota); if (rota.length && (sel || z > 2)) { g.strokeStyle = jogo.T.faccao[e.faccao_id].cor; g.lineWidth = 3; g.setLineDash([7, 6]); g.lineDashOffset = -t / 45; g.beginPath(); g.moveTo(...jogo.camera.tela(x, y + R)); for (const id of rota) g.lineTo(...jogo.camera.tela(...lugar(id))); g.stroke(); g.setLineDash([]); }
         placaEfetivo(X, Yb + 4, e, sel); bolsos.push({ id: e.id, x: X, y: Y, l: Math.max(16, R * z), a: Math.max(34, esc * z * 1.5), b: Yb - Y });
+      }
+      // marchas ordenadas para este turno e a rota que o mouse aponta: linha dourada até o destino, com os turnos
+      for (const r of jogo.rotasPrevistas?.() ?? []) {
+        const de = pos.get(r.exercito); if (!de || !r.rota.length) continue; const pts = [de, ...r.rota.map(lugar)].map(q => jogo.camera.tela(...q));
+        g.lineCap = 'round'; for (const [cor, lw] of [['rgba(36,19,15,.75)', r.previa ? 6 : 5], [r.previa ? '#ffe08a' : '#ffd45e', r.previa ? 3 : 2.5]]) { g.strokeStyle = cor; g.lineWidth = lw; g.setLineDash(r.previa ? [] : [8, 6]); g.lineDashOffset = -t / 45; g.beginPath(); g.moveTo(...pts[0]); for (const q of pts.slice(1)) g.lineTo(...q); g.stroke(); }
+        g.setLineDash([]); const [X, Y] = pts.at(-1); g.fillStyle = '#ffd45e'; g.strokeStyle = '#24130f'; g.lineWidth = 2; g.beginPath(); g.arc(X, Y, 6, 0, 7); g.fill(); g.stroke();
+        const txt = r.turnos === 1 ? '1 turno' : `${r.turnos} turnos`; g.font = '600 12px system-ui, sans-serif'; const w = g.measureText(txt).width + 10; g.fillStyle = '#24130f'; g.fillRect(X + 9, Y - 9, w, 18); g.fillStyle = '#ffe7a8'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(txt, X + 14, Y); g.textAlign = 'start'; g.textBaseline = 'alphabetic';
       }
     }
   };

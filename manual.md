@@ -37,7 +37,15 @@ Versão de 20/12/2026.
 
 **Modos de mapa:** Político, Matéria-prima, Prosperidade, Exploração, População, Cultura, Estradas, Cidades e Relevo.
 
-**Clique numa província** para ver os dados dela e dar ordens. O painel da facção mostra o tesouro, o lucro por turno, as contas detalhadas, a tecnologia e o governante.
+**Três níveis de clique no mapa:**
+
+| Clique | Seleciona | O painel mostra |
+|---|---|---|
+| 1º | O **país** inteiro (núcleo e vassalos brilham com borda dourada; o resto do mundo escurece) | Governante, tesouro, contas e a lista de domínios com o tributo de cada vassalo |
+| 2º (no mesmo país) | O **domínio**: o núcleo ou o vassalo daquela província | População, províncias, cidades, matérias-primas; num vassalo, o governante da ficha dele, o tributo, o comércio cedido, o custo diplomático e o saldo para o suserano |
+| 3º (no mesmo domínio) | A **província** | Os dados dela e as ordens |
+
+Clicar em outro país volta ao 1º nível; clicar em outro domínio do mesmo país fica no 2º. Os botões "Ver" do painel também levam a câmera ao país ou domínio. O painel da sua facção, sem nada selecionado, mostra tesouro, lucro, contas, tecnologia e governante.
 
 **Câmera:** arraste para mover, use a roda do mouse para aproximar. De longe, o mapa é visto de cima; de perto, ele inclina e mostra o relevo, as cidades, as estradas e as tropas em 3D.
 
@@ -245,6 +253,7 @@ O crescimento da facção é um primitivo (normalmente **1% por turno**). A pros
 | Cavalaria pesada | 64 | 56 |
 
 ### Marchar
+- **Como mandar:** clique num exército seu. Ele fica "mirando": ao passar o mouse sobre o mapa aparece a rota em linha dourada com o número de turnos. Clique na província de destino e a ordem de marcha entra na fila (a linha fica tracejada). A marcha começa quando o turno passa. Dar outro destino troca a ordem; "Parar de mirar" no painel cancela a mira.
 - O jogo escolhe sozinho o **caminho mais barato por terra** até o destino.
 - **Pontos de movimento por turno** = 4 × marcha da facção ÷ 100 (marcha 100 → 4 pontos).
 - Custo para entrar numa província:
@@ -277,8 +286,12 @@ Não lutam no mapa, não sitiam, não embarcam e não mobilizam levies. Os navio
 - **Aparência (DNA):** espécie, idade, rosto, expressão, cabelo e barba, roupas e adereços, marcas e cenário. Tudo pode ser ajustado no editor (botão Personagens).
 - **Da ficha para o retrato:** o jogo lê o texto da ficha. O que a ficha não diz vira palpite e aparece com aviso no editor.
 - **Envelhecimento:** a cada turno os personagens envelhecem `ANOS_POR_TURNO` anos (hoje 1; aceita fração). O retrato muda com a idade: cabelo branco, rugas, calvície. Cada espécie tem seu ritmo. "Voltar turno" também desfaz a idade.
+- **Idade:** Maenar V (21), Tárjan (23) e Aevianor (16) têm idade em documento. A dos outros 12 governantes de jogador é proposta, lida da ficha: aptidões altas com conceito corporal baixo indicam alguém mais velho; corporal e aptidão militar altos, alguém no auge físico (campo `idade_fonte` em `semente/personagens.json`). Os NPCs têm idade sorteada.
 - Há várias espécies além de humanos (elfo, meio-elfo, orc, homem-lagarto, salamandri e outras), cada uma com traços próprios.
 - A pintura de retratos por IA é opcional e só funciona no computador, com chave da Anthropic. No site ela fica desligada.
+
+### Fichas em Excel
+Cada facção de jogador tem ficha em `fichas/`, cada NPC em `fichas/npcs/` e **cada um dos 58 vassalos em `fichas/vassalos/`**, todas no mesmo modelo. Na ficha do vassalo, o laço de vassalagem aparece como gasto: **Tributo ao suserano** e **Comércio repassado ao suserano**; a aba Vassalos do suserano tem a mesma linha como receita e um link para a ficha do vassalo. O governante, o rank e as aptidões de cada vassalo são proposta e aparecem no painel do domínio.
 
 ---
 
