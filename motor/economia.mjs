@@ -80,3 +80,23 @@ export function economia(base, estado) {
   }
   return saida;
 }
+
+// Contas de um domínio só: o núcleo de uma facção ou um vassalo. É o 2º clique no mapa e a base da ficha do vassalo.
+export function dominio(base, estado, eid) {
+  const T = estado.tabelas, e = T.entidade[eid], f = T.faccao[e.faccao_id], P = {}, M = {}, soma = (l, g) => l.reduce((s, x) => s + g(x), 0);
+  for (const p of linhas(T.primitivo)) if (p.faccao_id === e.faccao_id) P[p.chave] = p.valor;
+  for (const m of linhas(T.modificador)) if (m.faccao_id === e.faccao_id) M[m.alvo] = (M[m.alvo] ?? 0) + m.valor;
+  const ps = linhas(T.provincia).filter(p => p.entidade_id === eid), ids = new Set(ps.map(p => p.id)), cons = linhas(T.construcao).filter(c => ids.has(c.cidade_id)), porMil = P.PRODUCAO_POR_MIL ?? base.regra.PRODUCAO_POR_MIL;
+  const r = { populacao: soma(ps, p => p.populacao), provincias: ps.length, cidades: linhas(T.cidade).filter(c => ids.has(c.id)), construcoes: cons.length, materias: soma(ps, p => producao(base, p, porMil) * base.bem[p.bem].preco), bens: {} };
+  for (const p of ps) r.bens[p.bem] = (r.bens[p.bem] ?? 0) + 1;
+  if (!f) return r;
+  if (e.tipo === 'núcleo') {
+    const centr = P.PODER_COROA + f.apt_adm * 0.5 + f.imperio * 0.3 + (M.CENTR ?? 0), taxa = P.IMPOSTO_BASE + (M.TAXA ?? 0) + f.apt_adm * 0.2;
+    r.impostos = soma(ps, p => p.populacao * (centr + taxa) / 100 * (1 + base.nivelP[p.prosperidade].impostos)); r.lucro_construcoes = mercado(base, ps, cons, P).lucro;
+    r.rendimentos = r.impostos + r.materias + r.lucro_construcoes;
+  } else {
+    r.nivel = e.nivel_vassalagem + (M.VASSALAGEM ?? 0); r.tributo = r.populacao * P.TRIBUTO_VASSALO * r.nivel; r.comercio = P.PARTE_COMERCIO_VASSALO * r.materias;
+    r.custo_diplomatico = r.populacao * P.CUSTO_DIP_VASSALO * (1 - f.reputacao) * Math.max(0, 1 + (M.DIP ?? 0)); r.saldo = r.tributo + r.comercio - r.custo_diplomatico;
+  }
+  return r;
+}

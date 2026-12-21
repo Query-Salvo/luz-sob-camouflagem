@@ -2,6 +2,7 @@
 import { api, aoVivo, arquivo } from './api.js';
 import { LOCAL } from './modo.js';
 import { prepararRegras, economia } from '../motor/economia.mjs';
+import { caminho, turnosDaRota } from '../motor/caminho.mjs';
 import { criarDesenho } from './desenho.js';
 import { criarCamera } from './camera.js';
 import { criarCamadas } from './camadas.js';
@@ -27,8 +28,30 @@ const jogo = {
     catch { avisar('Sem conexão com o servidor. Confira se ele está aberto.'); return { erro: true }; }
   },
   ordenar(tipo, dados) { return this.mandar('ordens', { faccao: this.eu, tipo, dados }); },
-  selecionar(id, voar) { this.sel = id; this.exercito = 0; this.mirar(false); if (id && voar) { const p = this.base.prov[id], c = this.ver.cid3d && this.T.cidade[id], s = info.sitios[id - 1]; if (c) voarPara(s[0], s[1], Math.max(this.camera.zoom, [20, 18, 16, 16, 15][this.base.rank[c.rank].ordem])); else voarPara(p.x, p.y, Math.max(this.camera.zoom, 3.4)); } painel.mostrar(); },
-  selecionarExercito(id) { this.exercito = id; this.sel = 0; this.mirar(false); painel.mostrar(); },
+  // seleção em três níveis: 1 país, 2 domínio (núcleo ou vassalo), 3 província
+  nivel: 0, selF: 0, selE: 0, selP: 0,
+  marcar(nivel, prov) {
+    const e = prov ? this.T.entidade[this.T.provincia[prov].entidade_id] : null; this.nivel = e ? nivel : 0; this.selP = e ? prov : 0; this.selE = e?.id ?? 0; this.selF = e?.faccao_id ?? 0; this.sel = this.nivel === 3 ? prov : 0;
+    desenho?.destacar(this.nivel === 1 ? this.lista('provincia').filter(p => this.T.entidade[p.entidade_id].faccao_id === this.selF).map(p => p.id) : this.nivel === 2 ? this.lista('provincia').filter(p => p.entidade_id === this.selE).map(p => p.id) : []);
+  },
+  clicarProvincia(id) {
+    if (!id) return this.selecionar(0);
+    const e = this.T.entidade[this.T.provincia[id].entidade_id], mesmo = this.nivel && e.faccao_id === this.selF;
+    let n = !mesmo ? 1 : this.nivel === 1 ? 2 : this.nivel === 2 ? (e.id === this.selE ? 3 : 2) : id === this.selP ? 1 : e.id === this.selE ? 3 : 2;
+    if (!e.faccao_id && n === 1) n = 2;
+    this.exercito = 0; this.mirar(false); this.marcar(n, id); painel.mostrar();
+  },
+  verDominio(eid) { const p = this.lista('provincia').find(x => x.entidade_id === eid); if (!p) return; this.exercito = 0; this.mirar(false); this.marcar(2, p.id); const q = this.base.prov[p.id]; voarPara(q.x, q.y, Math.min(this.camera.zoom, 2.4)); painel.mostrar(); },
+  verPais(fid) { const f = this.T.faccao[fid]; this.exercito = 0; this.mirar(false); this.marcar(1, f.capital_id); const q = this.base.prov[f.capital_id]; voarPara(q.x, q.y, Math.min(this.camera.zoom, 1.4)); painel.mostrar(); },
+  selecionar(id, voar) { this.exercito = 0; this.mirar(false); this.marcar(id ? 3 : 0, id); if (id && voar) { const p = this.base.prov[id], c = this.ver.cid3d && this.T.cidade[id], s = info.sitios[id - 1]; if (c) voarPara(s[0], s[1], Math.max(this.camera.zoom, [20, 18, 16, 16, 15][this.base.rank[c.rank].ordem])); else voarPara(p.x, p.y, Math.max(this.camera.zoom, 3.4)); } painel.mostrar(); },
+  selecionarExercito(id) { this.marcar(0); this.exercito = id; this.mirar(this.T.exercito[id]?.faccao_id === this.eu); painel.mostrar(); },
+  // rotas para desenhar: as marchas ordenadas neste turno e a prévia sob o mouse
+  _rotas: new Map(),
+  rota(ex, destino) { const x = this.T.exercito[ex]; if (!x || x.provincia_id === destino) return null; const k = `${this.versao}/${ex}/${x.provincia_id}/${destino}`; if (!this._rotas.has(k)) { if (this._rotas.size > 200) this._rotas.clear(); const c = caminho(this.base, x.provincia_id, destino); this._rotas.set(k, c && { exercito: ex, rota: c.rota, turnos: turnosDaRota(this.base, x.provincia_id, c.rota, this.base.regra.MOVIMENTO_BASE * this.eco[x.faccao_id].marcha / 100) }); } return this._rotas.get(k); },
+  rotasPrevistas() {
+    const l = this.lista('ordem').filter(o => o.tipo === 'mover' && o.situacao === 'pendente' && o.faccao_id === this.eu).map(o => { const d = JSON.parse(o.dados); return this.rota(d.exercito, d.destino); }).filter(Boolean);
+    if (this.mirando && this.exercito && this.foco) { const r = this.rota(this.exercito, this.foco); if (r) l.push({ ...r, previa: true }); } return l;
+  },
   mirar(v) { this.mirando = v; tela.classList.toggle('mira', v); }
 };
 let desenho, camadas, painel, arvore, retratos, info, sujo = true, voo = null, tAviso;
@@ -91,8 +114,14 @@ function controles() {
   }
   async function clicar(x, y) {
     const id = desenho.idEm(...C.mundo(x, y));
-    if (jogo.mirando && jogo.exercito) { if (id) { jogo.mirar(false); const r = await jogo.ordenar('mover', { exercito: jogo.exercito, destino: id }); if (r.ok) avisar('Ordem dada. O exército marcha quando o turno passar.'); } return; }
-    const e = jogo.ver.exercitos && camadas.exercitoEm(x, y); if (e) jogo.selecionarExercito(e); else jogo.selecionar(id);
+    const e = jogo.ver.exercitos && camadas.exercitoEm(x, y);
+    if (jogo.mirando && jogo.exercito && e !== jogo.exercito) {
+      if (e && (!id || jogo.T.exercito[e].faccao_id === jogo.eu)) return jogo.selecionarExercito(e); if (!id) return jogo.selecionar(0);
+      const ex = jogo.exercito, r = jogo.rota(ex, id); if (!r) return avisar(jogo.T.exercito[ex].provincia_id === id ? 'O exército já está aí.' : 'Não há caminho por terra até lá.');
+      const ant = jogo.lista('ordem').find(o => o.tipo === 'mover' && o.situacao === 'pendente' && JSON.parse(o.dados).exercito === ex); if (ant) await jogo.mandar('ordens/cancelar', { id: ant.id, faccao: jogo.eu });
+      const o = await jogo.ordenar('mover', { exercito: ex, destino: id }); if (o.ok) avisar(`${jogo.T.exercito[ex].nome} marcha para ${jogo.base.prov[id].nome}: ${r.turnos === 1 ? '1 turno' : `${r.turnos} turnos`}. Sai quando o turno passar.`); return;
+    }
+    if (e) jogo.selecionarExercito(e); else jogo.clicarProvincia(id);
   }
   addEventListener('keydown', e => {
     if (arvore.aberta || retratos?.aberta || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName) || e.ctrlKey || e.metaKey) return; const d = 90 / C.zoom, k = { ArrowLeft: [-d, 0], ArrowRight: [d, 0], ArrowUp: [0, -d], ArrowDown: [0, d] }[e.key];
