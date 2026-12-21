@@ -160,3 +160,12 @@ test('combate: o sorteio é repetível e a força segue os números', async () =
   const { sorte, forca, QUALIDADE } = await import('../motor/guerra.mjs'), a = sorte(42), c = sorte(42); assert.equal(a(), c()); assert.ok(QUALIDADE['Cavalaria pesada'] > QUALIDADE['Infantaria leve']);
   const eco = { 1: { disciplina: 100, choque: 100, fogo: 100, manobra: 100, esprit: 100 } }; assert.equal(forca({ faccao_id: 1, tipo: 'Infantaria leve', efetivo: 1000 }, eco), 1000); assert.equal(forca({ faccao_id: 1, tipo: 'Infantaria leve', efetivo: 1000, leva: 1 }, eco), 600);
 });
+test('NPCs em guerra convocam, marcham e sitiam; em paz ficam parados', () => {
+  const { p } = nova(), T = () => p.estado.tabelas, G = id('Gharazuk'), pos = () => JSON.stringify(Object.values(T().exercito).filter(x => T().faccao[x.faccao_id].npc).map(x => [x.id, x.provincia_id, x.efetivo]));
+  const a = pos(); p.turno(); assert.equal(pos(), a, 'em paz nenhum NPC se mexe');
+  assert.ok(p.ordenar(CAL, 'diplomacia', { acao: 'declarar', alvo: G, tipo: 'guerra' }).ok); p.turno();
+  assert.ok(Object.values(T().exercito).some(x => x.faccao_id === G && x.leva), 'convocou levas');
+  for (let t = 0; t < 6; t++) p.turno();
+  assert.ok(economia(p.base, p.estado)[CAL].ocupadas >= 1, 'o NPC tomou terra de quem não se defendeu');
+  assert.ok(T().faccao[G].tesouro > 0, 'sem quebrar o tesouro');
+});
