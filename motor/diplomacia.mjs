@@ -1,5 +1,6 @@
 import { mudar, REP } from './reputacao.mjs';
 import { tecFeita } from './unidades.mjs';
+import { casar, solteiro, governante, linhaSucessao, quemMuda, lacoDeSangue } from './familia.mjs';
 // Casus belli liberados pela árvore (ramo Diplomacia). Guerra com casus belli custa REP.GUERRA_CB em vez de REP.GUERRA.
 // Ainda sem regra: diferença religiosa (DIP-10), purificação (DIP-14) e estado pirata (DIP-03), porque não há religião nem pirataria no jogo.
 export const CASUS = [
@@ -31,7 +32,8 @@ export function guerra(c, atacante, alvo) {
   const rival = entre(T, atacante, alvo).some(r => r.tipo === 'rival' && r.situacao === 'ativa'), traicao = suseranoDe(T, atacante) === alvo, cb = casusBelli(c.base, T, atacante, alvo);
   por(atacante, alvo); c.evento('diplomacia', atacante, `${nome(atacante)} declarou guerra a ${nome(alvo)}`, { faccoes: [atacante, alvo] });
   const defesa = new Set([...aliados(T, alvo), suseranoDe(T, alvo), ...vassalosDe(T, alvo)].filter(Boolean)), ataque = new Set([...aliados(T, atacante, ['alianca']), ...vassalosDe(T, atacante)]);
-  mudar(c, atacante, (cb ? REP.GUERRA_CB : rival ? REP.GUERRA_RIVAL : REP.GUERRA) + (traicao ? REP.TRAI_SUSERANO : 0), `declarou guerra a ${nome(alvo)}${traicao ? ', seu suserano' : ''}${cb ? `, com casus belli: ${cb.nome.toLowerCase()}` : rival ? ', seu rival' : ''}`);
+  const parente = lacoDeSangue(T, atacante, alvo);   // atacar a família do próprio cônjuge pega mal
+  mudar(c, atacante, (cb ? REP.GUERRA_CB : rival ? REP.GUERRA_RIVAL : REP.GUERRA) + (traicao ? REP.TRAI_SUSERANO : 0) + (parente ? REP.GUERRA_PARENTE : 0), `declarou guerra a ${nome(alvo)}${traicao ? ', seu suserano' : ''}${parente ? ', parente pelo casamento' : ''}${cb ? `, com casus belli: ${cb.nome.toLowerCase()}` : rival ? ', seu rival' : ''}`);
   for (const j of defesa) if (j !== atacante && !ataque.has(j) && !laco(j, atacante) && por(atacante, j)) c.evento('diplomacia', j, `${nome(j)} entra na guerra ao lado de ${nome(alvo)}, contra ${nome(atacante)}`, { faccoes: [j, atacante] });
   for (const j of ataque) if (j !== alvo && !defesa.has(j) && !laco(j, alvo) && por(j, alvo)) c.evento('diplomacia', j, `${nome(j)} entra na guerra ao lado de ${nome(atacante)}, contra ${nome(alvo)}`, { faccoes: [j, alvo] });
 }
@@ -49,13 +51,29 @@ export function efetivar(c, r) {
     if (k) mudar(c, ganha, REP.CONQUISTA * k, `tomou ${k === 1 ? '1 província' : `${k} províncias`} de ${n(perde)} na paz`);
     c.evento('diplomacia', r.a, `Paz entre ${n(r.a)} e ${n(r.b)}${sub ? `: ${n(para)} torna-se vassalo de ${n(de)}` : ''}${k ? `: ${n(perde)} cede ${k === 1 ? '1 província' : `${k} províncias`} a ${n(ganha)}` : ''}`, { faccoes: [r.a, r.b] }); return;
   }
+  if (r.tipo === 'casamento') {                     // termos: { de, para } = personagens; quem não governa vai para a corte do outro
+    const t = JSON.parse(r.termos ?? '{}'), a = T.personagem[t.de], b = T.personagem[t.para];
+    if (!solteiro(T, a) || !solteiro(T, b) || a.faccao_id !== r.proposta_por || b.faccao_id !== destinatario(r)) { delete T.relacao[r.id]; return c.evento('diplomacia', r.proposta_por, `O casamento proposto entre ${n(r.a)} e ${n(r.b)} não pôde acontecer`, { faccoes: [r.a, r.b] }); }
+    const { vai, fica } = casar(c, a, b); r.situacao = 'ativa'; r.desde = c.estado.turno; for (const x of [r.a, r.b]) mudar(c, x, REP.CASAMENTO, 'casamento real');
+    return c.evento('diplomacia', r.a, `Casamento real: ${a.nome} (${n(r.proposta_por)}) casou-se com ${b.nome} (${n(destinatario(r))}); ${vai.nome} vai viver na corte de ${n(fica.faccao_id)}`, { faccoes: [r.a, r.b], personagem: vai.id });
+  }
   r.situacao = 'ativa'; r.desde = c.estado.turno; if (['alianca', 'defensiva', 'comercio'].includes(r.tipo)) for (const x of [r.a, r.b]) mudar(c, x, REP.ACORDO, 'firmou um acordo');
   c.evento('diplomacia', r.a, r.tipo === 'vassalagem' ? `${n(r.a)} tornou-se vassalo de ${n(r.b)}` : `${({ alianca: 'Aliança', defensiva: 'Aliança defensiva', comercio: 'Acordo comercial' })[r.tipo]} entre ${n(r.a)} e ${n(r.b)}`, { faccoes: [r.a, r.b] });
+}
+// por que o NPC recusou um casamento (texto para o diário)
+export function recusaCasamento(T, r) {
+  const t = JSON.parse(r.termos ?? '{}'), a = T.personagem[t.de], b = T.personagem[t.para], quem = destinatario(r), g = governante(T, quem);
+  if (a && b && quemMuda(T, a, b) === b && g && linhaSucessao(T, g)[0] === b) return `: não entrega ${b.nome}, ${JSON.parse(b.aparencia).sex === 'feminino' ? 'sua herdeira' : 'seu herdeiro'}`;
+  return (T.faccao[r.proposta_por].reputacao ?? 0) <= REP.NPC_RECUSA ? ': reputação baixa demais' : entre(T, quem, r.proposta_por).some(x => x.tipo === 'rival' && x.situacao === 'ativa') ? ': são rivais' : '';
 }
 // Uma facção NPC responde às propostas sozinha: aceita comércio, defesa, aliança e paz de quem não é rival; aceita vassalos, nunca vira um.
 export function respostaNpc(T, r) {
   const quem = destinatario(r), outro = r.proposta_por, rival = entre(T, quem, outro).some(x => x.tipo === 'rival' && x.situacao === 'ativa');
   if (r.tipo === 'vassalagem') return r.b === quem;
+  if (r.tipo === 'casamento') {                     // não entrega o herdeiro a outra corte; o resto como as outras propostas
+    const t = JSON.parse(r.termos ?? '{}'), a = T.personagem[t.de], b = T.personagem[t.para], g = governante(T, quem);
+    if (!a || !b || (quemMuda(T, a, b) === b && g && linhaSucessao(T, g)[0] === b)) return false;
+  }
   if (r.tipo === 'paz') {                                         // o NPC pesa o placar: quantas províncias cada lado ocupa do outro
     const t = JSON.parse(r.termos ?? '{}'), sc = placar(T, quem, outro), v = vantagem(T, quem, outro);   // a capital ocupada pesa 3
     return t.tipo === 'ceder' ? true : t.tipo === 'submissao' ? v <= -SUBMISSAO_MIN : t.tipo === 'exigir' ? sc[outro] >= 1 && v <= -2 : v <= 1;

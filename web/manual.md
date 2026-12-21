@@ -330,6 +330,7 @@ Cada par de facções pode ter estas relações. Todas aparecem no painel do pa�
 | **Aliança defensiva** | Proposta e aceita | Qualquer lado rompe | 0,015 por habitante, cada lado |
 | **Rivalidade** | Declarada, vale sozinha | Quem declarou desfaz | 0,01 por habitante, só quem declarou |
 | **Acordo comercial** | Proposto e aceito | Qualquer lado rompe; a guerra também rompe | 0,005 por habitante, cada lado; rende 50% do valor das matérias-primas do parceiro. Compensa mais para quem é menor que o parceiro |
+| **Casamento real** | Proposto (um solteiro adulto de cada corte) e aceito | Morte de um dos cônjuges | Nenhum |
 
 - "Por habitante" é a população do **núcleo** de quem paga, com o mesmo desconto da vassalagem: × (1 − reputação) × (1 + bônus diplomáticos). O painel mostra quanto cada relação custaria antes de você agir.
 - **Ordens:** clique no país da outra facção (1º clique). A seção "Sua diplomacia com…" tem os botões. A ordem vale quando o turno passa e pode ser cancelada antes.
@@ -340,6 +341,12 @@ Cada par de facções pode ter estas relações. Todas aparecem no painel do pa�
   - Tomar províncias na paz: −1 por província.
   - Libertar um vassalo: +2. Firmar aliança, defensiva ou comércio: +0,5 para cada lado.
   - A cada turno, volta 5% do caminho até a base. Fica entre −50% e +50%. Os números ficam em `motor/reputacao.mjs`.
+- **Casamento real (proposta):** fica em "Sua diplomacia com…".
+  - Escolha um solteiro adulto (16 anos ou mais) de cada corte.
+  - Quem não governa vai viver na corte do outro. Se nenhum dos dois governa, vai o da corte que recebeu a proposta. Dois governantes não se casam.
+  - Cada lado ganha +1 ponto de reputação.
+  - O laço aparece nas relações. Declarar guerra a uma facção com quem há laço de sangue custa −3 pontos a mais.
+  - Um NPC não entrega o próprio herdeiro, e o diário diz por que recusou.
 - **Paz:** três termos. **Branca:** cada um fica com o que é seu. **Exigindo:** quem propõe leva as províncias do outro que ocupa. **Cedendo:** quem propõe entrega as suas que o outro ocupa. Capitais nunca se cedem. Na paz, todas as outras ocupações entre os dois voltam ao dono. Um NPC aceita a paz branca se não estiver ganhando por mais de 1, aceita ceder sempre e só aceita entregar províncias se estiver perdendo por 2 ou mais. Nessa conta, a capital ocupada vale 3 províncias.
 - **Chamado às armas:** quem declara guerra puxa os próprios aliados plenos e vassalos; do outro lado entram os aliados (plenos e defensivos), o suserano e os vassalos de quem foi atacado. Ninguém entra contra um aliado seu nem contra o próprio suserano ou vassalo. Cada par em guerra é uma relação separada, e cada um custa.
 - **Regras:** não se declara guerra a um aliado (rompa antes) nem ao próprio vassalo (liberte antes). Rivais não se aliam. Guerra rompe acordos comerciais e propostas pendentes entre os dois. Um vassalo que declara guerra ao suserano sai da vassalagem.
@@ -384,6 +391,39 @@ Cada par de facções pode ter estas relações. Todas aparecem no painel do pa�
 - **Idade:** Maenar V (21), Tárjan (23) e Aevianor (16) têm idade em documento. A dos outros 12 governantes de jogador é proposta, lida da ficha: aptidões altas com conceito corporal baixo indicam alguém mais velho; corporal e aptidão militar altos, alguém no auge físico (campo `idade_fonte` em `semente/personagens.json`). Os NPCs têm idade sorteada.
 - Há várias espécies além de humanos (elfo, meio-elfo, orc, homem-lagarto, salamandri e outras), cada uma com traços próprios.
 - A pintura de retratos por IA é opcional e só funciona no computador, com chave da Anthropic. No site ela fica desligada.
+
+### 11.1 Família e sucessão (proposta)
+Números em `FAM` (`motor/familia.mjs`).
+- **Família inicial:** cada governante ganha uma família coerente com a idade e a espécie:
+  - cônjuge, com 85% de chance se tiver 20 anos ou mais;
+  - de 0 a 3 filhos, nascidos enquanto a mãe tinha de 18 a 42 anos;
+  - de 0 a 2 irmãos.
+- **De onde vêm os traços:**
+  - nomes da cultura e sobrenome da casa;
+  - pele, cabelo e olhos herdados dos pais;
+  - aptidões dos filhos: média dos pais ± 2.
+- **A cada ano:**
+  - **morte:** a chance anual é 0,3% + 0,03% × e^((idade aparente − 30) ÷ 8,5). Isso dá cerca de 1% aos 50 anos, 4% aos 60 e 13% aos 70. Elfos e outras espécies lentas usam a idade aparente;
+  - **nascimento:** 25% de chance por ano enquanto a mãe tiver de 18 a 42 anos, com no máximo 6 filhos vivos;
+  - **casamento:** governante adulto sem cônjuge vivo casa-se com 30% de chance por ano.
+- **Sucessão:** quando o governante morre, assume o primeiro desta ordem:
+  - o filho ou a filha mais velhos;
+  - depois os irmãos;
+  - depois o cônjuge.
+
+  Quem assume passa à facção as suas próprias aptidões: militar, diplomacia, administração, lógica, retórica, escolástica, élan, magonia, império e corporal.
+- **Regência:** um herdeiro com menos de 16 anos governa sob regência do pai ou da mãe. Enquanto isso valem as aptidões do regente. Se não há regente, o menor governa com −2 em tudo.
+- **Crise de sucessão:** sem nenhum herdeiro, assume um parente distante com aptidões medianas, e cada vassalo de domínio tem 25% de chance de se separar.
+- **Senhores dos vassalos:**
+  - cada um dos 58 domínios vassalos tem um senhor com retrato;
+  - o primeiro vem da ficha do vassalo: nome, título e aptidões. Como as fichas repetem primeiros nomes, o domínio vira o nome da casa, por exemplo Lothar de Margra;
+  - quando o senhor morre, um parente da mesma casa assume;
+  - o retrato aparece no painel do domínio.
+- **Painel da facção:**
+  - Família: governante, regente, cônjuge e linha de sucessão;
+  - Árvore da família;
+  - Personagens da facção: governante, família, senhores dos vassalos e outros.
+- **Diário:** os jogadores veem mortes, nascimentos, casamentos e sucessões; dos NPCs aparecem só as sucessões.
 
 ### Fichas em Excel
 Cada facção de jogador tem ficha em `fichas/`, cada NPC em `fichas/npcs/` e **cada um dos 58 vassalos em `fichas/vassalos/`**, todas no mesmo modelo. Na ficha do vassalo, o laço de vassalagem aparece como gasto: **Tributo ao suserano** e **Comércio repassado ao suserano**; o custo diplomático volta como receita, o **Subsídio diplomático do suserano**, cheio (população × 0,3, sem o desconto de reputação do suserano). Assim o vassalo paga, em termos líquidos, 0,38 × nível − 0,3 por habitante, como nas planilhas antigas, e a maioria fecha perto do zero; a aba Vassalos do suserano tem a mesma linha como receita e um link para a ficha do vassalo. O governante, o rank e as aptidões de cada vassalo são proposta e aparecem no painel do domínio.

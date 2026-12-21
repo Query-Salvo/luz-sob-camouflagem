@@ -26,7 +26,7 @@ export const lerEstado = db => db.estado;
 export function gravar(db, estado) { db.estado = estado; }
 export function inserir(db, tabela, linha) { if (tabela === 'historico') db.historico.push({ id: ++db.seqH, ...linha }); }
 export function anotar(db, eventos) { const l = eventos.map(e => ({ id: ++db.seqEv, ...e, faccao_id: e.faccao_id ?? null, dados: e.dados ?? null })); db.eventos.push(...l); if (db.eventos.length > EVENTOS) db.eventos.splice(0, db.eventos.length - EVENTOS); return l; }
-export const ultimosEventos = (db, n = 80) => { const ult = new Set(db.eventos.slice(-n)), imp = db.eventos.filter(e => ['diplomacia', 'batalha', 'cerco', 'alerta', 'recusada'].includes(e.tipo)).slice(-60); return db.eventos.filter(e => ult.has(e) || imp.includes(e)).reverse(); };
+export const ultimosEventos = (db, n = 80) => { const ult = new Set(db.eventos.slice(-n)), imp = db.eventos.filter(e => ['sucessao', 'diplomacia', 'batalha', 'cerco', 'alerta', 'recusada'].includes(e.tipo)).slice(-60); return db.eventos.filter(e => ult.has(e) || imp.includes(e)).reverse(); };
 export const historico = db => db.historico;
 export function guardarFoto(db, estado) { db.fotos[estado.turno] = estado.tabelas; const ts = Object.keys(db.fotos).map(Number).sort((a, b) => a - b); for (const t of ts.slice(0, -FOTOS)) delete db.fotos[t]; }
 export const lerFoto = (db, t) => db.fotos[t] && structuredClone(db.fotos[t]);

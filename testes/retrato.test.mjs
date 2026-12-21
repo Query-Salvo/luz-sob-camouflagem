@@ -55,7 +55,7 @@ test('leitura por IA: o que ela lê entra, o que ela não sabe vira palpite, e f
 });
 test('toda facção tem governante com retrato válido; o turno envelhece, voltar desfaz e o histórico guarda', () => {
   const db = semear(':memory:'), p = abrirPartida(db), P = () => p.estado.tabelas.personagem; for (const f of Object.values(p.estado.tabelas.faccao)) { const g = Object.values(P()).filter(x => x.faccao_id === f.id && x.papel === 'governante'); assert.equal(g.length, 1, f.nome); assert.equal(g[0].nome, f.governante); } for (const x of Object.values(P())) assert.deepEqual(validar(ap(x)), [], x.nome);
-  const antes = structuredClone(P()); p.turno({}); p.turno({}); for (const i in antes) assert.equal(ap(P()[i]).age, ap(antes[i]).age + 2); const h = p.personagens.historico({ id: 1 }).lista; assert.deepEqual(h.map(x => x.turno), [1, 2, 3]); assert.equal(h[0].aparencia.age, ap(antes[1]).age);
+  const antes = structuredClone(P()); p.turno({}); p.turno({}); for (const i in antes) if (P()[i].estado === 'vivo') assert.equal(ap(P()[i]).age, ap(antes[i]).age + 2);   // quem morreu parou de envelhecer const h = p.personagens.historico({ id: 1 }).lista; assert.deepEqual(h.map(x => x.turno), [1, 2, 3]); assert.equal(h[0].aparencia.age, ap(antes[1]).age);
   p.personagens.salvar({ id: 2, estado: 'morto' }); const morto = ap(P()[2]).age; assert.ok(p.personagens.anosPorTurno({ valor: .5 }).ok); p.turno({}); p.turno({}); assert.equal(ap(P()[1]).age, ap(antes[1]).age + 3); assert.equal(ap(P()[2]).age, morto); for (let i = 0; i < 4; i++) p.voltar(); assert.deepEqual(P(), antes);
 });
 test('salvar, acontecimento, criar e excluir personagem; entrada ruim é recusada', async () => {

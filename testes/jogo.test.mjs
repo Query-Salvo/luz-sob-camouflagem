@@ -214,3 +214,33 @@ test('liberações: tropas especiais, casus belli, presente, anexação e submis
   assert.ok(p.ordenar(CAL, 'diplomacia', { acao: 'propor', alvo: G, tipo: 'paz', termos: 'submissao' }).ok); p.turno();
   assert.ok(Object.values(T().relacao).some(r => r.tipo === 'vassalagem' && r.situacao === 'ativa' && r.a === G && r.b === CAL), 'Gharazuk virou vassalo');
 });
+test('família e sucessão: governante morre, o filho mais velho assume sob regência e as aptidões mudam; sem ninguém, crise', async () => {
+  const { governante, linhaSucessao, regenteDe } = await import('../motor/familia.mjs');
+  const { p } = nova(), T = () => p.estado.tabelas, g = governante(T(), CAL), ap = x => JSON.parse(x.aparencia);
+  const fam = Object.values(T().personagem).filter(x => x.faccao_id === CAL && x.id !== g.id); assert.ok(fam.length >= 1, 'Calagion tem família');
+  const h = linhaSucessao(T(), g)[0]; assert.ok(h, 'há herdeiro');
+  const a = ap(g); a.age = 130; g.aparencia = JSON.stringify(a); p.turno();
+  assert.equal(T().personagem[g.id].estado, 'morto'); const n = governante(T(), CAL); assert.equal(n.id, h.id); assert.equal(T().faccao[CAL].governante, n.nome);
+  const r = regenteDe(T(), n), quem = JSON.parse((r ?? n).ficha).atributos; assert.equal(T().faccao[CAL].apt_adm, Math.max(0, quem.apt_adm - (r || JSON.parse(n.ficha).sucedeu === undefined || ap(n).age >= 16 ? 0 : 2)));
+  assert.ok(p.inicio().eventos.some(e => e.tipo === 'sucessao' && e.texto.includes(n.nome)));
+  // crise: governante sem ninguém
+  const G = id('Gharazuk'), gg = governante(T(), G); for (const x of Object.values(T().personagem)) if (x.faccao_id === G && x.id !== gg.id) x.estado = 'morto';
+  const b = ap(gg); b.age = 200; gg.aparencia = JSON.stringify(b); p.turno();
+  assert.ok(p.inicio().eventos.some(e => ['sucessao', 'familia'].includes(e.tipo) && /Crise de sucessão/.test(e.texto) && e.faccao_id === G)); assert.notEqual(governante(T(), G).id, gg.id);
+  p.voltar(); assert.equal(governante(T(), G).id, gg.id, 'voltar desfaz a sucessão');
+});
+test('senhor de cada vassalo vem da ficha; casamento real com NPC muda o cônjuge de corte e cria o laço', async () => {
+  const { senhorDe, casaveis, governante } = await import('../motor/familia.mjs');
+  const { p } = nova(), T = () => p.estado.tabelas, vas = Object.values(T().entidade).filter(e => e.tipo === 'vassalo' && T().faccao[e.faccao_id]);
+  for (const e of vas) assert.ok(senhorDe(T(), e.id), `${e.nome} tem senhor`);
+  const avil = vas.find(e => e.nome === 'Avil'); if (avil) { const s = senhorDe(T(), avil.id); assert.match(s.nome, /Izyaslav/); assert.match(JSON.parse(s.ficha).cargo, /Duque/); }
+  for (const e of vas) assert.ok(JSON.parse(senhorDe(T(), e.id).ficha).cargo, 'senhor tem cargo');
+  const G = id('Gharazuk'), meu = casaveis(T(), CAL).find(x => x.papel !== 'governante'), dele = casaveis(T(), G).find(x => x.papel !== 'governante' && x.id !== governante(T(), G)?.id);
+  if (!meu || !dele) return;   // sem solteiros nesta semente
+  const r = p.ordenar(CAL, 'diplomacia', { acao: 'propor', tipo: 'casamento', alvo: G, de: meu.id, para: dele.id }); assert.ok(!r.erro, r.erro);
+  p.turno();
+  const rel = Object.values(T().relacao).find(x => x.tipo === 'casamento');
+  if (rel) { assert.equal(rel.situacao, 'ativa'); assert.equal(T().personagem[dele.id].faccao_id, CAL); assert.equal(T().personagem[meu.id].conjuge, dele.id); }
+  else assert.ok(p.inicio().eventos.some(e => /recusou/.test(e.texto)), 'recusou ou aceitou');
+  assert.ok(p.ordenar(CAL, 'diplomacia', { acao: 'propor', tipo: 'casamento', alvo: G, de: governante(T(), CAL).id, para: governante(T(), G).id }).erro, 'dois governantes não se casam');
+});

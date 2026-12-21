@@ -113,6 +113,8 @@ function diplomacia(base, T, saida, prim, mod) {
       const P = prim[x.b], pop = A.populacao, tributo = pop * (P.TRIBUTO_VASSALO ?? 0), sub = pop * (P.CUSTO_DIP_VASSALO ?? 0), cs = sub * desconto(x.b);
       B.diplomacia += cs; B.tributo_faccoes += tributo; poe(x, x.b, x.a, 'suserano', cs, tributo);
       A.tributo_suserano += tributo; A.subsidio_suserano += sub; poe(x, x.a, x.b, 'vassalo', tributo, sub);
+    } else if (x.tipo === 'casamento') {                         // laço de casamento: não custa nada
+      poe(x, x.a, x.b, 'parte', 0, 0); poe(x, x.b, x.a, 'parte', 0, 0);
     } else if (x.tipo === 'rival') {
       const g = custo(x.a, 'DIP_RIVAL'); A.diplomacia += g; poe(x, x.a, x.b, 'declarou', g, 0); poe(x, x.b, x.a, 'alvo', 0, 0);
     } else {
