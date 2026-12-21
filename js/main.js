@@ -9,6 +9,7 @@ import { criarCamadas } from './camadas.js';
 import { MODOS } from './modos.js';
 import { criarTecnologia } from './tecnologia.js';
 import { criarPainel, esc, num } from './painel.js';
+import { criarInterface } from './interface.js';
 
 const $ = id => document.getElementById(id), tela = $('mapa'), cima = $('cima'), textos = $('textos');
 const operario = new Worker('js/operario.js' + (LOCAL ? '?local' : '')), buscar = u => { const r = window.cedo?.[u]; if (r) { delete cedo[u]; return r; } return arquivo(u); };          // o index.html já pede os arquivos da abertura antes de os programas carregarem
@@ -54,8 +55,8 @@ const jogo = {
   },
   mirar(v) { this.mirando = v; tela.classList.toggle('mira', v); }
 };
-let desenho, camadas, painel, arvore, retratos, info, sujo = true, voo = null, tAviso;
-jogo.avisar = t => avisar(t);
+let desenho, camadas, painel, arvore, retratos, ui, info, sujo = true, voo = null, tAviso;
+jogo.avisar = t => avisar(t); jogo.voarPara = (x, y, z) => voarPara(x, y, z); jogo.janelaAberta = () => arvore?.aberta || retratos?.aberta || ui?.aberta;
 function avisar(t) { const a = $('aviso'); a.textContent = t; a.hidden = false; clearTimeout(tAviso); tAviso = setTimeout(() => a.hidden = true, 4500); }
 const C = jogo.camera, limites = () => { C.zoom = Math.max(Math.min(C.l / info.largura, C.a / info.altura) * .8, Math.min(40, C.zoom)); C.cx = Math.max(0, Math.min(info.largura, C.cx)); C.cy = Math.max(0, Math.min(info.altura, C.cy)); };
 function voarPara(x, y, z) {                  // no celular o painel cobre a parte de baixo: mira um pouco acima do meio
@@ -69,19 +70,30 @@ function trocarModo(id) { jogo.modo = MODOS.find(m => m.id === id) ?? MODOS[0]; 
 
 // ---------- dados
 function topo() {
-  const f = jogo.T.faccao[jogo.eu], e = jogo.eco[jogo.eu], gasto = jogo.lista('ordem').filter(o => o.situacao === 'pendente' && o.faccao_id === jogo.eu).reduce((s, o) => s + o.custo, 0);
+  const f = jogo.T.faccao[jogo.eu], e = jogo.eco[jogo.eu], pend = jogo.lista('ordem').filter(o => o.situacao === 'pendente' && o.faccao_id === jogo.eu), gasto = pend.reduce((s, o) => s + o.custo, 0);
+  const ex = jogo.lista('exercito').filter(x => x.faccao_id === jogo.eu), armas = ex.reduce((s, x) => s + x.efetivo, 0), rep = Math.round((f.reputacao ?? 0) * 100);
   $('turno').textContent = 'Turno ' + jogo.estado.turno; $('cor').style.background = f.cor;
-  const bloco = (r, v, k = '', x = '') => `<div class="${x}"><span>${r}</span><b class="${k}">${v}</b></div>`;
-  $('cofre').innerHTML = bloco('Tesouro', num(f.tesouro), f.tesouro < 0 ? 'ruim' : '') + bloco('Lucro por turno', (e.lucro >= 0 ? '+' : '−') + num(Math.abs(e.lucro)), e.lucro >= 0 ? 'bom' : 'ruim') + (gasto ? bloco('Em ordens', '−' + num(gasto)) : '') + bloco('População', num(e.populacao), '', 'extra') + bloco('Reservas', num(e.reservas), '', 'extra');
+  // cada número é um botão com dica que explica a conta; o clique abre a aba do painel onde ela está
+  const bloco = (r, v, dica, aba, k = '', x = '') => `<button class="${x}" data-aba="${aba}" title="${esc(dica)}"><span>${r}</span><b class="${k}">${v}</b></button>`;
+  $('cofre').innerHTML = bloco('Tesouro', num(f.tesouro), `Ouro em caixa. ${f.tesouro < 0 ? 'Negativo: corte gastos. ' : ''}Clique para ver as contas.`, 'resumo', f.tesouro < 0 ? 'ruim' : '') +
+    bloco('Lucro por turno', (e.lucro >= 0 ? '+' : '−') + num(Math.abs(e.lucro)), `Rendimentos ${num(e.rendimentos)} − gastos ${num(e.gastos)}. Clique para ver cada linha.`, 'resumo', e.lucro >= 0 ? 'bom' : 'ruim') +
+    (gasto || pend.length ? bloco('Em ordens', (gasto ? '−' + num(gasto) : '0') + ` <small>(${pend.length})</small>`, `${pend.length} ordem(ns) para este turno, que custam ${num(gasto)} quando o turno passar. Clique para ver e cancelar.`, 'resumo') : '') +
+    bloco('Reputação', `${rep}%`, 'Barateia a diplomacia; abaixo de −10% os NPCs recusam propostas. Volta aos poucos para a da ficha.', 'resumo', rep < -10 ? 'ruim' : '', 'extra') +
+    bloco('Em armas', num(armas), `${ex.length} exército(s). Reservas para recrutar: ${num(e.reservas)}. Levas por convocar: ${num(e.levas_inf + e.levas_cav)}.`, 'militar', '', 'extra') +
+    bloco('População', num(e.populacao), `Núcleo: ${num(e.populacao)}. Vassalos: ${num(e.populacao_vassalos)}.`, 'dominios', '', 'extra');
 }
 const imp = e => ['sucessao', 'diplomacia', 'batalha', 'cerco', 'alerta', 'recusada'].includes(e.tipo) ? 0 : e.faccao_id === jogo.eu ? 1 : 2, porImportancia = (a, b) => b.turno - a.turno || imp(a) - imp(b);
+const CAT = { guerra: ['batalha', 'cerco', 'marcha', 'exercito'], diplomacia: ['diplomacia', 'recusada'], corte: ['sucessao', 'familia', 'idade'] }, FILTROS = [['tudo', 'Tudo'], ['meus', 'Meus'], ['guerra', 'Guerra'], ['diplomacia', 'Diplomacia'], ['corte', 'Corte'], ['economia', 'Economia']];
+jogo.filtro = guarda('filtroDiario') ?? 'tudo';
+const passa = e => { const k = jogo.filtro, meu = e.faccao_id === jogo.eu || e.dados?.faccoes?.includes(jogo.eu); if (k === 'tudo') return true; if (k === 'meus') return meu; if (k === 'economia') return !Object.values(CAT).flat().includes(e.tipo) && e.tipo !== 'alerta'; return CAT[k].includes(e.tipo); };
 function diario() {
   // em cada turno, primeiro a diplomacia e os alertas, depois o que é da facção em jogo, depois o resto
   const outra = e => e.dados?.faccoes?.find(f => f !== jogo.eu) ?? 0;
-  let t = 0; $('diario').innerHTML = jogo.eventos.length ? [...jogo.eventos].sort(porImportancia).slice(0, 150).map(e => { const cab = e.turno !== t ? `<h4>Turno ${t = e.turno}</h4>` : ''; return `${cab}<button class="${e.faccao_id === jogo.eu || e.dados?.faccoes?.includes(jogo.eu) ? 'meu ' : ''}${e.tipo === 'alerta' || e.tipo === 'recusada' ? 'alerta' : ''}" data-p="${+(e.dados?.provincia ?? 0)}" ${e.tipo === 'diplomacia' && !e.dados?.provincia ? `data-f="${+outra(e)}"` : ''} ${e.tipo === 'tecnologia' ? `data-t="${esc(e.dados.tecnologia)}"` : ''} ${e.dados?.personagem ? `data-r="${+e.dados.personagem}"` : ''}>${esc(e.texto)}</button>`; }).join('') : '<p class="sub">Nada aconteceu ainda. Dê suas ordens e passe o turno.</p>';
+  const barra = `<div class="filtros" role="toolbar" aria-label="Filtrar acontecimentos">${FILTROS.map(([k, n]) => `<button data-filtro="${k}" aria-pressed="${jogo.filtro === k}">${n}</button>`).join('')}<button data-ampliar aria-pressed="${$('diario').classList.contains('grande')}" title="Ampliar ou reduzir o diário">⤢</button></div>`, evs = jogo.eventos.filter(passa);
+  let t = 0; $('diario').innerHTML = barra + (evs.length ? [...evs].sort(porImportancia).slice(0, 150).map(e => { const cab = e.turno !== t ? `<h4>Turno ${t = e.turno}</h4>` : ''; return `${cab}<button class="${e.faccao_id === jogo.eu || e.dados?.faccoes?.includes(jogo.eu) ? 'meu ' : ''}${e.tipo === 'alerta' || e.tipo === 'recusada' ? 'alerta' : ''}" data-p="${+(e.dados?.provincia ?? 0)}" ${e.tipo === 'diplomacia' && !e.dados?.provincia ? `data-f="${+outra(e)}"` : ''} ${e.tipo === 'tecnologia' ? `data-t="${esc(e.dados.tecnologia)}"` : ''} ${e.dados?.personagem ? `data-r="${+e.dados.personagem}"` : ''}>${esc(e.texto)}</button>`; }).join('') : `<p class="sub">${jogo.eventos.length ? 'Nada deste tipo nos últimos turnos.' : 'Nada aconteceu ainda. Dê suas ordens e passe o turno.'}</p>`);
 }
 async function recarregar() { const e = await pega('api/estado'); jogo.estado = e; jogo.T = e.tabelas; jogo.eventos = e.eventos; jogo.historico = e.historico; jogo.renovar(); if (camadas) { politica(); pintar(700); tudo(); } }
-function tudo() { if (jogo.exercito && !jogo.T.exercito[jogo.exercito]) jogo.exercito = 0; topo(); diario(); legenda(); relacoes(); painel.mostrar(); arvore.mostrar(); }
+function tudo() { if (jogo.exercito && !jogo.T.exercito[jogo.exercito]) jogo.exercito = 0; topo(); diario(); legenda(); relacoes(); painel.mostrar(); arvore.mostrar(); ui?.mostrar(); }
 // todas as relações ativas e propostas, agrupadas por tipo; o nome leva ao país
 function relacoes() {
   const T = jogo.T, l = jogo.lista('relacao'), n = id => `<button class="link" data-f="${id}">${esc(T.faccao[id]?.nome ?? '?')}</button>`, grupo = (t, ls) => ls.length ? `<h4>${t} (${ls.length})</h4><ul>${ls.join('')}</ul>` : '';
@@ -136,21 +148,23 @@ function controles() {
     if (e) jogo.selecionarExercito(e); else jogo.clicarProvincia(id);
   }
   addEventListener('keydown', e => {
-    if (arvore.aberta || retratos?.aberta || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName) || e.ctrlKey || e.metaKey) return; const d = 90 / C.zoom, k = { ArrowLeft: [-d, 0], ArrowRight: [d, 0], ArrowUp: [0, -d], ArrowDown: [0, d] }[e.key];
-    if (k) { voo = null; C.cx += k[0]; C.cy += k[1]; limites(); e.preventDefault(); } else if (e.key === '+' || e.key === '=') zoomEm(C.l / 2, C.a / 2, 1.25); else if (e.key === '-') zoomEm(C.l / 2, C.a / 2, .8); else if (e.key === 'Escape') { if (jogo.mirando) jogo.mirar(false); else jogo.selecionar(0); } else if (/^[1-9]$/.test(e.key) && MODOS[e.key - 1]) trocarModo(MODOS[e.key - 1].id);
+    if (arvore.aberta || retratos?.aberta || ui?.aberta || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName) || e.ctrlKey || e.metaKey) return; const d = 90 / C.zoom, k = { ArrowLeft: [-d, 0], ArrowRight: [d, 0], ArrowUp: [0, -d], ArrowDown: [0, d] }[e.key];
+    if (k) { voo = null; C.cx += k[0]; C.cy += k[1]; limites(); e.preventDefault(); } else if (e.key === '+' || e.key === '=') zoomEm(C.l / 2, C.a / 2, 1.25); else if (e.key === '-') zoomEm(C.l / 2, C.a / 2, .8); else if (e.key === 'Escape') { if (jogo.mirando) jogo.mirar(false); else jogo.selecionar(0); } else if (/^[0-9]$/.test(e.key) && MODOS[(+e.key + 9) % 10]) trocarModo(MODOS[(+e.key + 9) % 10].id);
   });
-  $('modos').innerHTML = MODOS.map((m, i) => `<button data-id="${m.id}" title="Tecla ${i + 1}">${m.nome}</button>`).join(''); $('modos').onclick = e => e.target.dataset.id && trocarModo(e.target.dataset.id);
+  $('modos').innerHTML = MODOS.map((m, i) => `<button data-id="${m.id}" title="${i < 10 ? `Tecla ${(i + 1) % 10}` : ''}">${m.nome}${i < 10 ? `<kbd>${(i + 1) % 10}</kbd>` : ''}</button>`).join(''); $('modos').onclick = e => e.target.dataset.id && trocarModo(e.target.dataset.id);
   const NV = { nomes: 'Nomes', exercitos: 'Exércitos', grupo: 'Exércitos em grupo', caravanas: 'Caravanas', nuvens: 'Nuvens', cid3d: 'Cidades em 3D', est3d: 'Estradas em 3D', arvores: 'Árvores', tres: 'Visão em 3D', animar: 'Água e animações' };
   $('camadas').innerHTML = Object.entries(NV).map(([k, v]) => `<label><input type="checkbox" data-k="${k}" ${jogo.ver[k] ? 'checked' : ''}> ${v}</label>`).join('') + '<a href="unidades.html" target="_blank">Ver todas as unidades em 3D</a><br><a href="batalha.html" target="_blank">Testar batalha campal</a>'; $('camadas').onchange = e => { jogo.ver[e.target.dataset.k] = e.target.checked; C.tres = jogo.ver.tres; guarda('ver', jogo.ver); };
   const caixas = [...document.querySelectorAll('#lado details')], estreito = matchMedia('(max-width: 820px)'), fecha = menos => { if (estreito.matches) for (const d of caixas) if (d !== menos) d.open = false; };       // na tela estreita a legenda e as camadas viram menus: um aberto por vez
   fecha(); estreito.onchange = () => { if (estreito.matches) fecha(); else caixas[0].open = true; }; for (const d of caixas) d.addEventListener('toggle', () => d.open && fecha(d)); tela.addEventListener('pointerdown', () => fecha());
   const opcoes = npc => jogo.lista('faccao').filter(f => !!f.npc === npc).sort((a, b) => npc ? a.nome.localeCompare(b.nome, 'pt-BR') : a.id - b.id).map(f => `<option value="${f.id}">${esc(f.nome)}</option>`).join(''), dosNpcs = opcoes(true);
   $('faccao').innerHTML = `<optgroup label="Jogadores">${opcoes(false)}</optgroup>` + (dosNpcs && `<optgroup label="NPCs">${dosNpcs}</optgroup>`); $('faccao').value = jogo.eu;
-  $('faccao').onchange = e => { jogo.eu = +e.target.value; guarda('eu', jogo.eu); const p = jogo.base.prov[jogo.T.faccao[jogo.eu].capital_id]; jogo.selecionar(0); if (['diplomacia', 'guerra'].includes(jogo.modo.id)) { pintar(500); legenda(); } voarPara(p.x, p.y, Math.max(C.zoom, 1.8)); topo(); diario(); };
+  $('faccao').onchange = e => { jogo.eu = +e.target.value; guarda('eu', jogo.eu); const p = jogo.base.prov[jogo.T.faccao[jogo.eu].capital_id]; jogo.selecionar(0); if (['diplomacia', 'guerra'].includes(jogo.modo.id)) { pintar(500); legenda(); } voarPara(p.x, p.y, Math.max(C.zoom, 1.8)); topo(); diario(); ui.mostrar(); };
   const porNome = new Map(Object.values(jogo.base.prov).map(p => [p.nome.toLowerCase(), p.id])); $('nomes').innerHTML = [...Object.values(jogo.base.prov)].map(p => `<option value="${esc(p.nome)}">`).join('');
   $('busca').onchange = e => { const q = e.target.value.trim().toLowerCase(); if (!q) return; const id = porNome.get(q) ?? [...porNome].find(([k]) => k.startsWith(q))?.[1]; if (id) { jogo.selecionar(id, true); e.target.value = ''; e.target.blur(); } else avisar('Nenhuma província com esse nome.'); };
   $('relacoes').onclick = e => { const f = +e.target.dataset.f; if (f) jogo.verPais(f); };
-  $('diario').onclick = e => { const { p: q, t, r, f } = e.target.dataset ?? {}, p = +q; if (+f) jogo.verPais(+f); else if (r) jogo.abrirRetrato(+r); else if (t) jogo.abrirTec(t); else if (p) jogo.selecionar(p, true); };
+  $('cofre').onclick = e => { const b = e.target.closest('button[data-aba]'); if (b) jogo.abrirAba(b.dataset.aba, jogo.eu); };
+  $('diario').onclick = e => { const fb = e.target.closest('[data-filtro]'); if (fb) { jogo.filtro = fb.dataset.filtro; guarda('filtroDiario', jogo.filtro); return diario(); } if (e.target.closest('[data-ampliar]')) { $('diario').classList.toggle('grande'); return diario(); }
+    const { p: q, t, r, f } = e.target.closest('button')?.dataset ?? {}, p = +q; if (+f) jogo.verPais(+f); else if (r) jogo.abrirRetrato(+r); else if (t) jogo.abrirTec(t); else if (p) jogo.selecionar(p, true); };
   let ocupado = false, auto = null; const passar = async () => { if (ocupado) return {}; ocupado = true; $('passar').disabled = true; const r = await jogo.mandar('turno', { simular: $('simular').checked, eu: jogo.eu }); ocupado = false; $('passar').disabled = false; return r; };
   $('passar').onclick = passar; $('voltar').onclick = async () => { const r = await jogo.mandar('turno/voltar', {}); if (r.ok) avisar('De volta ao turno ' + r.turno + '.'); };
   const parar = () => { clearInterval(auto); auto = null; $('auto').setAttribute('aria-pressed', false); };
@@ -180,7 +194,7 @@ try {
   jogo.porArea = Object.values(jogo.base.prov).sort((a, b) => b.raio - a.raio); const eu = guarda('eu'); if (jogo.T.faccao[eu]) jogo.eu = eu;
   C.tres = jogo.ver.tres; medir(); addEventListener('resize', medir); // enquadra a terra no espaço livre entre os painéis
   const largo = C.l > 820, esq = largo ? 216 : 0, dir = largo ? 350 : 0, alt = largo ? C.a - 80 : C.a * .5; C.zoom = Math.min((C.l - esq - dir) / 1830, alt / 1500); C.cx = 1000 + (dir - esq) / 2 / C.zoom; C.cy = 860 - (largo ? 38 : -C.a * .06) / C.zoom; limites();
-  desenho = await criarDesenho(tela, info, p => $('carga-barra').value = p, jogo, buscar, operario); camadas = jogo.camadas = criarCamadas(cima, textos, info, jogo); painel = criarPainel($('painel'), jogo); arvore = criarTecnologia($('tecnologia'), jogo); jogo.abrirTec = id => arvore.abrir(id); $('abrir-tec').onclick = () => arvore.abrir();
+  desenho = await criarDesenho(tela, info, p => $('carga-barra').value = p, jogo, buscar, operario); camadas = jogo.camadas = criarCamadas(cima, textos, info, jogo); painel = criarPainel($('painel'), jogo); ui = criarInterface(jogo, { trocarModo, MODOS }); $('abrir-comparar').onclick = () => ui.abrirLedger(); $('abrir-atalhos').onclick = () => ui.ajuda(); arvore = criarTecnologia($('tecnologia'), jogo); jogo.abrirTec = id => arvore.abrir(id); $('abrir-tec').onclick = () => arvore.abrir();
   jogo.desenho = desenho; jogo.qualidade = () => quali; window.jogo = jogo; const divisas = politica(); controles(); trocarModo(guarda('modo') ?? 'politico'); tudo(); await Promise.race([divisas, new Promise(r => setTimeout(r, 800))]);
   requestAnimationFrame(quadro); $('carga').classList.add('sai'); aberto = performance.now(); performance.mark('mapa aberto');
   // os retratos entram depois do mapa, para não atrasar a abertura

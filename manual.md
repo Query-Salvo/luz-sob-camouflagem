@@ -31,7 +31,12 @@ Versão de 20/12/2026.
 | **Voltar turno** | Desfaz o último turno (o jogo guarda os últimos turnos) |
 | **Tecnologia** | Abre a árvore de tecnologia da facção |
 | **Personagens** | Abre a galeria de retratos e o editor |
-| **Batalha** | Abre a batalha campal |
+| **Comparar** | Tabela de todas as facções, como o "ledger" dos jogos da Paradox. Mostra províncias, população, rendimentos, lucro, tesouro, homens em armas, reputação, tecnologias e a relação com você. Clique no título da coluna para ordenar e no nome para ver o país. Tem busca e filtros (jogadores, NPCs, com relação com você) |
+| **?** | Lista os atalhos do teclado |
+| **Batalha** | Abre a batalha campal (em telas menores, fica em Camadas) |
+| Números do alto | Tesouro, lucro, ordens do turno, reputação, homens em armas e população. Passe o mouse para ver a conta; clique para abrir a aba do painel onde ela está |
+| **Alertas** (abaixo do alto) | O que pede atenção, do mais urgente (vermelho) ao menos (amarelo, claro): propostas esperando resposta, guerras com placar, exércitos inimigos nas suas terras, províncias ocupadas, cercos, tesouro negativo ou prejuízo, falta de herdeiro, regência, reputação baixa, nenhuma pesquisa em curso, levas por convocar em guerra e cidades com vagas para construir. Clique para ir até lá; o × oculta aquele tipo de alerta (o botão "ocultos" traz todos de volta) |
+| **Resumo** (lateral) | Seus exércitos (tamanho, onde estão, se marcham ou sitiam), obras, pesquisa, governante e herdeiro, e as ordens do turno. Clique para ir até cada um. As caixas da lateral lembram se estavam abertas |
 | Busca | Acha uma província pelo nome |
 | **Legenda** e **Camadas** | Explicam as cores e ligam ou desligam partes do mapa: visão em 3D, árvores, cidades e estradas em 3D, exércitos em grupo |
 | **Relações entre facções** | Lista todas as guerras, vassalagens, alianças, rivalidades, acordos comerciais e propostas. Clicar num nome leva ao país |
@@ -47,6 +52,12 @@ Versão de 20/12/2026.
 | 3º (no mesmo domínio) | A **província** | Os dados dela e as ordens |
 
 Clicar em outro país volta ao 1º nível; clicar em outro domínio do mesmo país fica no 2º. Os botões "Ver" do painel também levam a câmera ao país ou domínio. O painel da sua facção, sem nada selecionado, mostra tesouro, lucro, contas, tecnologia e governante.
+
+**Painel do país em abas:** Resumo (ordens, estado, tesouro, contas e pesquisa), Domínios (núcleo, vassalos e obras), Diplomacia, Militar (atributos, levas e exércitos) e Corte (família, árvore e personagens). O número na aba conta o que pede atenção ali; "!" é urgente. A aba escolhida vale para todos os países. O botão **←** volta ao painel anterior. Termos sublinhados com pontinhos têm explicação ao passar o mouse.
+
+**Diário:** filtros Tudo, Meus, Guerra, Diplomacia, Corte e Economia; o botão ⤢ amplia. Clicar num acontecimento leva à província, ao país, ao retrato ou à tecnologia.
+
+**Atalhos do teclado:** 1 a 9 e 0 trocam o modo de mapa; F ou Home, a sua facção; T, tecnologia; P, personagens; C, comparar; Backspace, painel anterior; Esc fecha; setas movem o mapa; + e − aproximam; Shift + Enter passa o turno; ? mostra a lista.
 
 **Câmera:** arraste para mover, use a roda do mouse para aproximar. De longe, o mapa é visto de cima; de perto, ele inclina e mostra o relevo, as cidades, as estradas e as tropas em 3D.
 
@@ -311,7 +322,7 @@ O crescimento da facção é um primitivo (normalmente **1% por turno**). A pros
 ### Atributos militares
 O painel mostra disciplina, logística, marcha, esprit de corps, cerco, fortificações, coesão, choque, fogo, iniciativa e manobra. Eles saem dos primitivos, das aptidões do governante e dos bônus de tecnologia. Exemplo: **disciplina** = base (100) + aptidão militar + bônus.
 
-Hoje só a **marcha** tem efeito no mapa. Os outros vão valer quando houver combate no mapa.
+No mapa, a **marcha** dá a velocidade; **disciplina**, **esprit de corps** e a média de **choque, fogo e manobra** multiplicam a força nas batalhas; **cerco** e **fortificações** decidem a duração dos cercos. Logística, coesão e iniciativa ainda não pesam no mapa.
 
 ### O que os exércitos ainda não fazem
 Ainda não embarcam e não têm general. Os navios ainda não têm sistema. Combate e cerco estão na seção 10B.
