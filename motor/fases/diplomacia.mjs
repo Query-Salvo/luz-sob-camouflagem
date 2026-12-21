@@ -1,7 +1,8 @@
 // Propostas diplomáticas: as feitas a NPCs têm resposta no mesmo turno; as outras caducam depois de TURNOS_PROPOSTA turnos.
 import { rels, destinatario, efetivar, respostaNpc } from '../diplomacia.mjs';
+import { voltar } from '../reputacao.mjs';
 export default function diplomacia(c) {
-  const T = c.T, prazo = c.base.regra.TURNOS_PROPOSTA ?? 3;
+  const T = c.T, prazo = c.base.regra.TURNOS_PROPOSTA ?? 3; voltar(T);   // a reputação volta um pouco à base
   for (const r of rels(T).filter(r => r.situacao === 'proposta').sort((a, b) => a.id - b.id)) {
     if (!T.relacao[r.id]) continue; const quem = destinatario(r), npc = T.faccao[quem]?.npc;
     if (!T.faccao[r.a] || !T.faccao[r.b]) { delete T.relacao[r.id]; continue; }

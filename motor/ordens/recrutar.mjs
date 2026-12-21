@@ -1,3 +1,4 @@
+import { temFixa, FIXA } from '../economia.mjs';
 const tropa = (T, f, tipo) => Object.values(T.tropa).find(t => t.faccao_id === f && t.tipo === tipo && t.ramo === 'Terra');
 export default {
   tipo: 'recrutar', nome: 'Recrutar exército',
@@ -8,7 +9,7 @@ export default {
     if (!Number.isInteger(q) || q < 100) return 'O mínimo é 100 soldados.';
     const r = Math.floor(c.economia()[f].reservas); if (q > r) return `Reservas insuficientes: restam ${r.toLocaleString('pt-BR')} homens.`;
   },
-  custo: ({ T }, { tropa: tp, quantidade }, f) => tropa(T, f, tp).recrutamento * quantidade,
+  custo: ({ T }, { provincia, tropa: tp, quantidade }, f) => tropa(T, f, tp).recrutamento * quantidade * (temFixa(T, provincia, 'Quartel') ? 1 - FIXA.QUARTEL_RECRUTA : 1),   // Quartel: −10%
   descrever: (c, { provincia, tropa: tp, quantidade }) => `Recrutar ${quantidade.toLocaleString('pt-BR')} de ${tp} em ${c.nome(provincia)}`,
   aplicar(c, { provincia, tropa: tp, quantidade }, f) {
     const n = Object.values(c.T.exercito).filter(e => e.faccao_id === f).length + 1;

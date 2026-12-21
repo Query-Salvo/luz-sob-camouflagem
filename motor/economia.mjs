@@ -1,6 +1,10 @@
 // Contas da ficha, em funções puras. O servidor e o navegador usam este mesmo arquivo.
 export const RANK_MIN = { pequena: 0, média: 1, grande: 2 };
 export const linhas = t => Object.values(t);
+// Construções fixas das cidades (dados/construcoes.py). Só valem em cidade do núcleo que não esteja ocupada.
+// Porto ainda sem efeito: não há exportação nem estaleiro.
+export const FIXA = { MERCADO: 0.05, TEMPLO: 0.05, PACO_CENTR: 3, PACO_ESTAB: 0.1, QUARTEL_RESERVAS: 0.1, QUARTEL_RECRUTA: 0.1, CASTELO_FORT: 5 };
+export const temFixa = (T, id, nome) => (T.cidade?.[id]?.fixas ?? '').split(', ').includes(nome);
 
 // Organiza as tabelas de regras para busca rápida
 export function prepararRegras(r) {
@@ -37,7 +41,8 @@ export function mercado(base, provs, construcoes, prim) {
 }
 
 // Resumo econômico e militar de todas as facções
-export function economia(base, estado) {
+// opc.fixas = false: sem os efeitos das construções fixas (é assim que as fichas das facções calculam; o teste de paridade usa)
+export function economia(base, estado, opc = {}) {
   const T = estado.tabelas, ent = T.entidade, provs = {}, cons = {}, mod = {}, prim = {}, exer = {}, tropa = {}, saida = {};
   const ents = {}; for (const e of linhas(ent)) (ents[e.faccao_id] ??= []).push(e);
   for (const p of linhas(T.provincia)) (provs[p.entidade_id] ??= []).push(p);
@@ -49,7 +54,12 @@ export function economia(base, estado) {
   for (const f of linhas(T.faccao)) {
     const P = prim[f.id], M = a => mod[f.id]?.[a] ?? 0, mil = a => M(a) + M('ATRIBUTOS_MILITARES');
     const r = { populacao: 0, populacao_vassalos: 0, provincias: 0, ocupadas: 0, impostos: 0, materias: 0, construcoes: 0, tributos: 0, comercio_vassalos: 0 };
-    r.centralizacao = P.PODER_COROA + f.apt_adm * 0.5 + f.imperio * 0.3 + M('CENTR');
+    // fixas das cidades livres do núcleo
+    const nucLivres = opc.fixas === false ? [] : (ents[f.id] ?? []).filter(e => e.tipo === 'núcleo').flatMap(e => provs[e.id] ?? []).filter(p => !p.ocupante && T.cidade[p.id]), tem = n => nucLivres.filter(p => temFixa(T, p.id, n));
+    r.fixas = {}; for (const p of nucLivres) for (const n of (T.cidade[p.id].fixas || '').split(', ').filter(Boolean)) r.fixas[n] = (r.fixas[n] ?? 0) + 1;
+    r.manut_fixas = Object.entries(r.fixas).reduce((s, [n, k]) => s + k * (base.fixa[n]?.manutencao ?? 0), 0);
+    const paco = tem('Paço do governo').length > 0, quartel = tem('Quartel').length > 0;
+    r.centralizacao = P.PODER_COROA + f.apt_adm * 0.5 + f.imperio * 0.3 + M('CENTR') + (paco ? FIXA.PACO_CENTR : 0);
     r.taxa = P.IMPOSTO_BASE + M('TAXA') + f.apt_adm * 0.2;
     let custoVas = 0;
     for (const e of ents[f.id] ?? []) {
@@ -60,21 +70,23 @@ export function economia(base, estado) {
       if (e.tipo === 'núcleo') {
         r.populacao += pop;
         for (const p of ls) r.impostos += p.populacao * (r.centralizacao + r.taxa) / 100 * (1 + base.nivelP[p.prosperidade].impostos);
-        const m = mercado(base, ls, (cons[e.id] ?? []).filter(c => livres.has(c.cidade_id)), P); r.materias += m.valorBruto; r.construcoes += m.lucro;
+        const m = mercado(base, ls, (cons[e.id] ?? []).filter(c => livres.has(c.cidade_id)), P); r.materias += m.valorBruto;
+        r.mercados = tem('Mercado').reduce((s, p) => s + producao(base, p, P.PRODUCAO_POR_MIL) * base.bem[p.bem].preco * FIXA.MERCADO, 0); r.materias += r.mercados; r.construcoes += m.lucro;
       } else {
         r.populacao_vassalos += pop; custoVas += pop * P.CUSTO_DIP_VASSALO; r.tributos += popL * P.TRIBUTO_VASSALO * (e.nivel_vassalagem + M('VASSALAGEM'));
         r.comercio_vassalos += P.PARTE_COMERCIO_VASSALO * ls.reduce((s, p) => s + producao(base, p, P.PRODUCAO_POR_MIL) * base.bem[p.bem].preco, 0);
       }
     }
     r.rendimentos = r.impostos + r.materias + r.construcoes + r.tributos + r.comercio_vassalos;
-    r.estabilidade = r.populacao * P.ESTABILIDADE_BASE * (1 - f.desconto_estabilidade) * Math.max(0, 1 + M('ESTAB'));
+    const popTemplo = tem('Templo').reduce((s, p) => s + p.populacao, 0);
+    r.estabilidade = (r.populacao - popTemplo * FIXA.TEMPLO) * P.ESTABILIDADE_BASE * (1 - f.desconto_estabilidade) * Math.max(0, 1 + M('ESTAB')) * (paco ? 1 - FIXA.PACO_ESTAB : 1);
     r.vassalagem = custoVas * (1 - f.reputacao) * Math.max(0, 1 + M('DIP'));
     // levas convocadas (leva = 1) pagam a manutenção de milícia e não gastam as reservas do exército regular
     const es = exer[f.id] ?? [], cav = e => /cavalaria/i.test(e.tipo), lev = es.filter(e => e.leva), reg = es.filter(e => !e.leva); r.soldados = reg.reduce((s, e) => s + e.efetivo, 0);
     r.levas_inf_mob = lev.filter(e => !cav(e)).reduce((s, e) => s + e.efetivo, 0); r.levas_cav_mob = lev.filter(cav).reduce((s, e) => s + e.efetivo, 0);
     r.exercito = reg.reduce((s, e) => s + e.efetivo * (tropa[f.id][e.tipo]?.manutencao ?? 0), 0); r.manut_levas = r.levas_inf_mob * (P.MANUT_MIL_INF ?? 0) + r.levas_cav_mob * (P.MANUT_MIL_CAV ?? 0); r.exercito += r.manut_levas;
-    r.gastos = r.estabilidade + r.vassalagem + r.exercito; r.lucro = r.rendimentos - r.gastos;
-    r.reservas = Math.max(0, r.populacao * P.MANPOWER - r.soldados);
+    r.gastos = r.estabilidade + r.vassalagem + r.exercito + r.manut_fixas; r.lucro = r.rendimentos - r.gastos;
+    r.reservas = Math.max(0, r.populacao * P.MANPOWER * (quartel ? 1 + FIXA.QUARTEL_RESERVAS : 1) - r.soldados);
     r.disciplina = P.BASE_DISCIPLINA + f.apt_mil + mil('DISC'); r.logistica = P.BASE_LOGISTICA + f.apt_adm + mil('LOG'); r.marcha = P.BASE_MARCHA + f.apt_mil + mil('MARCHA');
     r.esprit = P.BASE_ESPRIT + f.elan + M('HAB_ELAN') + mil('ESPRIT'); r.cerco = P.BASE_CERCO + r.logistica * .25 + mil('CERCO'); r.fortificacoes = P.BASE_FORTIF + r.logistica * .25 + mil('FORTIF');
     r.coesao = P.BASE_COESAO + r.disciplina * .2 + mil('COESAO'); r.choque = P.BASE_CHOQUE + r.disciplina * .2 + mil('CHOQUE'); r.fogo = P.BASE_FOGO + (r.disciplina + r.esprit) * .1 + mil('FOGO');

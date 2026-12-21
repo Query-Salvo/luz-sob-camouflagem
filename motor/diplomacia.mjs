@@ -1,3 +1,4 @@
+import { mudar, REP } from './reputacao.mjs';
 import { desocupar, ocupadasPor, ceder, placar, vantagem } from './guerra.mjs';
 // Regras das relações entre facções, usadas pelas ordens, pela fase do turno e pelo painel.
 // Tabela relacao: vassalagem (a é vassalo de b), guerra (a atacou b), rival (a declarou b rival); aliança, defensiva e comércio são simétricas.
@@ -17,8 +18,10 @@ export function guerra(c, atacante, alvo) {
   const T = c.T, nome = id => T.faccao[id].nome, laco = (x, y) => aliados(T, x).includes(y) || suseranoDe(T, x) === y || suseranoDe(T, y) === x;
   const romper = (x, y) => { for (const r of entre(T, x, y)) if (r.tipo === 'comercio' || r.tipo === 'paz' || (r.situacao === 'proposta' && r.tipo !== 'guerra') || (r.tipo === 'vassalagem' && r.situacao === 'ativa')) delete T.relacao[r.id]; };
   const por = (a, b) => { if (a === b || emGuerra(T, a, b)) return false; romper(a, b); c.novo('relacao', { a, b, tipo: 'guerra', situacao: 'ativa', proposta_por: null, desde: c.estado.turno, termos: null }); return true; };
+  const rival = entre(T, atacante, alvo).some(r => r.tipo === 'rival' && r.situacao === 'ativa'), traicao = suseranoDe(T, atacante) === alvo;
   por(atacante, alvo); c.evento('diplomacia', atacante, `${nome(atacante)} declarou guerra a ${nome(alvo)}`, { faccoes: [atacante, alvo] });
   const defesa = new Set([...aliados(T, alvo), suseranoDe(T, alvo), ...vassalosDe(T, alvo)].filter(Boolean)), ataque = new Set([...aliados(T, atacante, ['alianca']), ...vassalosDe(T, atacante)]);
+  mudar(c, atacante, (rival ? REP.GUERRA_RIVAL : REP.GUERRA) + (traicao ? REP.TRAI_SUSERANO : 0), `declarou guerra a ${nome(alvo)}${traicao ? ', seu suserano' : rival ? ', seu rival' : ''}`);
   for (const j of defesa) if (j !== atacante && !ataque.has(j) && !laco(j, atacante) && por(atacante, j)) c.evento('diplomacia', j, `${nome(j)} entra na guerra ao lado de ${nome(alvo)}, contra ${nome(atacante)}`, { faccoes: [j, atacante] });
   for (const j of ataque) if (j !== alvo && !defesa.has(j) && !laco(j, alvo) && por(j, alvo)) c.evento('diplomacia', j, `${nome(j)} entra na guerra ao lado de ${nome(atacante)}, contra ${nome(alvo)}`, { faccoes: [j, alvo] });
 }
@@ -31,9 +34,10 @@ export function efetivar(c, r) {
     const [ganha, perde] = t.tipo === 'exigir' ? [de, para] : t.tipo === 'ceder' ? [para, de] : [];
     const ids = ganha ? (t.provincias ?? []).filter(id => ocupadasPor(T, perde, ganha).includes(id)) : [], k = ganha ? ceder(c, ids, ganha) : 0;
     for (const g of entre(T, r.a, r.b)) if (g.tipo === 'guerra') delete T.relacao[g.id]; delete T.relacao[r.id]; desocupar(T, r.a, r.b);
+    if (k) mudar(c, ganha, REP.CONQUISTA * k, `tomou ${k === 1 ? '1 província' : `${k} províncias`} de ${n(perde)} na paz`);
     c.evento('diplomacia', r.a, `Paz entre ${n(r.a)} e ${n(r.b)}${k ? `: ${n(perde)} cede ${k === 1 ? '1 província' : `${k} províncias`} a ${n(ganha)}` : ''}`, { faccoes: [r.a, r.b] }); return;
   }
-  r.situacao = 'ativa'; r.desde = c.estado.turno;
+  r.situacao = 'ativa'; r.desde = c.estado.turno; if (['alianca', 'defensiva', 'comercio'].includes(r.tipo)) for (const x of [r.a, r.b]) mudar(c, x, REP.ACORDO, 'firmou um acordo');
   c.evento('diplomacia', r.a, r.tipo === 'vassalagem' ? `${n(r.a)} tornou-se vassalo de ${n(r.b)}` : `${({ alianca: 'Aliança', defensiva: 'Aliança defensiva', comercio: 'Acordo comercial' })[r.tipo]} entre ${n(r.a)} e ${n(r.b)}`, { faccoes: [r.a, r.b] });
 }
 // Uma facção NPC responde às propostas sozinha: aceita comércio, defesa, aliança e paz de quem não é rival; aceita vassalos, nunca vira um.
@@ -44,5 +48,5 @@ export function respostaNpc(T, r) {
     const t = JSON.parse(r.termos ?? '{}'), sc = placar(T, quem, outro), v = vantagem(T, quem, outro);   // a capital ocupada pesa 3
     return t.tipo === 'ceder' ? true : t.tipo === 'exigir' ? sc[outro] >= 1 && v <= -2 : v <= 1;
   }
-  return !rival;
+  return !rival && (T.faccao[outro].reputacao ?? 0) > REP.NPC_RECUSA;   // não confia em quem tem má reputação
 }
